@@ -153,11 +153,13 @@ export async function initializePageContent(
 		}
 
 		// Process highlights after getting the base content
+		const noteTokens: HighlightNoteToken[] = [];
 		if (generalSettings.highlighterEnabled && generalSettings.highlightBehavior !== 'no-highlights' && highlights && highlights.length > 0) {
-			content = processHighlights(content, highlights);
+			content = processHighlights(content, highlights, noteTokens);
 		}
 
-		const markdownBody = createMarkdownContent(content, currentUrl);
+		const markdownBody = appendHighlightFootnotes(createMarkdownContent(content, currentUrl), noteTokens);
+		const contentHtml = stripHighlightNoteTokens(content);
 
 		const highlightsData = collapseGroupsForExport(highlights, c => createMarkdownContent(c, currentUrl));
 
@@ -167,7 +169,7 @@ export async function initializePageContent(
 			title,
 			author,
 			content: markdownBody,
-			contentHtml: content,
+			contentHtml: contentHtml,
 			url: currentUrl,
 			fullHtml,
 			description,
@@ -201,7 +203,94 @@ export async function initializePageContent(
 	}
 }
 
-export function processHighlights(content: string, highlights: AnyHighlightData[]): string {
+export interface HighlightNoteToken {
+	token: string;
+	note: string;
+}
+
+const HIGHLIGHT_NOTE_TOKEN_PREFIX = '\uE000hl-note-';
+const HIGHLIGHT_NOTE_TOKEN_SUFFIX = '\uE001';
+const HIGHLIGHT_NOTE_TOKEN_REGEX = /\uE000hl-note-\d+\uE001/g;
+
+function getHighlightNoteText(
+	highlight: TextHighlightData | ElementHighlightData,
+	allHighlights: AnyHighlightData[]
+): string {
+	const sources = highlight.groupId
+		? allHighlights.filter(h => h.groupId === highlight.groupId)
+		: [highlight];
+	const seen = new Set<string>();
+	const notes: string[] = [];
+	for (const source of sources) {
+		for (const note of source.notes ?? []) {
+			const trimmed = note.trim();
+			if (!trimmed || seen.has(trimmed)) continue;
+			seen.add(trimmed);
+			notes.push(trimmed);
+		}
+	}
+	return notes.join('\n');
+}
+
+function addHighlightNoteToken(insertAfter: Element, note: string, noteTokens: HighlightNoteToken[]): void {
+	const token = `${HIGHLIGHT_NOTE_TOKEN_PREFIX}${noteTokens.length}${HIGHLIGHT_NOTE_TOKEN_SUFFIX}`;
+	insertAfter.after(document.createTextNode(token));
+	noteTokens.push({ token, note });
+}
+
+function formatFootnoteDefinition(number: number, note: string): string {
+	const lines = note.trim().split(/\r?\n/).map(line => line.trimEnd());
+	const [first, ...rest] = lines;
+	if (rest.length === 0) return `[^${number}]: ${first}`;
+	return `[^${number}]: ${first}\n${rest.map(line => `    ${line}`).join('\n')}`;
+}
+
+/**
+ * Replace the private-use placeholders inserted by processHighlights with
+ * sequential footnote references and append the definitions. Numbering follows
+ * the order the placeholders appear in the markdown, so it is stable even when
+ * highlights were processed in reverse DOM order, and it skips any footnote
+ * numbers already used by the page content.
+ */
+export function appendHighlightFootnotes(markdown: string, noteTokens: HighlightNoteToken[]): string {
+	if (!noteTokens.length) return markdown;
+
+	const ordered = noteTokens
+		.map(item => ({ ...item, index: markdown.indexOf(item.token) }))
+		.filter(item => item.index !== -1)
+		.sort((a, b) => a.index - b.index);
+	if (!ordered.length) return markdown;
+
+	const usedNumbers = new Set<number>();
+	const existingFootnote = /\[\^(\d+)\]/g;
+	let match: RegExpExecArray | null;
+	while ((match = existingFootnote.exec(markdown)) !== null) {
+		usedNumbers.add(parseInt(match[1], 10));
+	}
+	let nextNumber = usedNumbers.size > 0 ? Math.max(...usedNumbers) + 1 : 1;
+
+	let result = markdown;
+	const definitions: string[] = [];
+	for (const item of ordered) {
+		const number = nextNumber++;
+		result = result.replace(item.token, `[^${number}]`);
+		definitions.push(formatFootnoteDefinition(number, item.note));
+	}
+
+	const body = result.trimEnd();
+	return body ? `${body}\n\n${definitions.join('\n\n')}` : definitions.join('\n\n');
+}
+
+/** Remove unresolved note placeholders before exposing HTML to templates. */
+export function stripHighlightNoteTokens(html: string): string {
+	return html.replace(HIGHLIGHT_NOTE_TOKEN_REGEX, '');
+}
+
+export function processHighlights(
+	content: string,
+	highlights: AnyHighlightData[],
+	noteTokens: HighlightNoteToken[] = []
+): string {
 	// First check if highlighter is enabled and we have highlights
 	if (!generalSettings.highlighterEnabled || !highlights?.length) {
 		return content;
@@ -213,7 +302,16 @@ export function processHighlights(content: string, highlights: AnyHighlightData[
 	}
 
 	if (generalSettings.highlightBehavior === 'replace-content') {
-		return highlights.map(highlight => highlight.content).join('');
+		const emittedNotes = new Set<string>();
+		return highlights.map(highlight => {
+			const noteKey = highlight.groupId ?? highlight.id;
+			const note = emittedNotes.has(noteKey) ? '' : getHighlightNoteText(highlight, highlights);
+			if (note) emittedNotes.add(noteKey);
+			if (!note) return highlight.content;
+			const token = `${HIGHLIGHT_NOTE_TOKEN_PREFIX}${noteTokens.length}${HIGHLIGHT_NOTE_TOKEN_SUFFIX}`;
+			noteTokens.push({ token, note });
+			return `${highlight.content}${token}`;
+		}).join('');
 	}
 
 	if (generalSettings.highlightBehavior === 'highlight-inline') {
@@ -226,8 +324,18 @@ export function processHighlights(content: string, highlights: AnyHighlightData[
 		const textHighlights = filterAndSortHighlights(highlights);
 		debugLog('Highlights', 'Processing highlights:', textHighlights.length);
 
+		const emittedNotes = new Set<string>();
 		for (const highlight of textHighlights) {
-			processHighlight(highlight, tempDiv as HTMLDivElement);
+			const noteKey = highlight.groupId ?? highlight.id;
+			const note = emittedNotes.has(noteKey) ? '' : getHighlightNoteText(highlight, highlights);
+			const mark = processHighlight(highlight, tempDiv as HTMLDivElement);
+			if (mark && note) {
+				emittedNotes.add(noteKey);
+				// Text highlights keep the reference inline; element highlights
+				// put it after the whole block so table/figure markup can't drop it.
+				const insertAfter = highlight.type === 'element' ? (mark.parentElement ?? mark) : mark;
+				addHighlightNoteToken(insertAfter, note, noteTokens);
+			}
 		}
 
 		// Serialize back to HTML
@@ -272,19 +380,19 @@ function filterAndSortHighlights(highlights: AnyHighlightData[]): (TextHighlight
 		});
 }
 
-function processHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement) {
+function processHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement): HTMLElement | null {
 	try {
 		if (highlight.xpath) {
-			processXPathHighlight(highlight, tempDiv);
-		} else {
-			processContentBasedHighlight(highlight, tempDiv);
+			return processXPathHighlight(highlight, tempDiv);
 		}
+		return processContentBasedHighlight(highlight, tempDiv);
 	} catch (error) {
 		debugLog('Highlights', 'Error processing highlight:', error);
+		return null;
 	}
 }
 
-function processXPathHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement) {
+function processXPathHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement): HTMLElement | null {
 	const element = document.evaluate(
 		highlight.xpath,
 		tempDiv,
@@ -295,21 +403,19 @@ function processXPathHighlight(highlight: TextHighlightData | ElementHighlightDa
 
 	if (element) {
 		if (highlight.type === 'element') {
-			wrapElementWithMark(element);
-		} else {
-			wrapTextWithMark(element, highlight as TextHighlightData);
+			return wrapElementWithMark(element);
 		}
-		return;
+		return wrapTextWithMark(element, highlight as TextHighlightData);
 	}
 
 	// Xpath didn't resolve (common when the highlight was created in a
 	// different mode — reader vs live — with a different DOM structure).
 	// Fall back to finding the highlight's text in the article content.
 	debugLog('Highlights', 'Xpath not found, falling back to text search:', highlight.xpath);
-	processContentBasedHighlight(highlight, tempDiv);
+	return processContentBasedHighlight(highlight, tempDiv);
 }
 
-function processContentBasedHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement) {
+function processContentBasedHighlight(highlight: TextHighlightData | ElementHighlightData, tempDiv: HTMLDivElement): HTMLElement | null {
 	const parser = new DOMParser();
 	const doc = parser.parseFromString(highlight.content, 'text/html');
 	const contentDiv = doc.body;
@@ -338,8 +444,7 @@ function processContentBasedHighlight(highlight: TextHighlightData | ElementHigh
 
 	const paragraphs = Array.from(contentDiv.querySelectorAll('p'));
 	if (paragraphs.length) {
-		processContentParagraphs(paragraphs, tempDiv);
-		return;
+		return processContentParagraphs(paragraphs, tempDiv);
 	}
 
 	// For non-paragraph blocks (td, li, blockquote, etc.), match by
@@ -353,25 +458,24 @@ function processContentBasedHighlight(highlight: TextHighlightData | ElementHigh
 		for (const candidate of candidates) {
 			const candidateText = (candidate.textContent || '').replace(/\s+/g, ' ').trim();
 			if (candidateText === searchText) {
-				wrapElementWithMark(candidate);
-				return;
+				return wrapElementWithMark(candidate);
 			}
 			if (candidateText.includes(searchText)) {
-				processInlineContent(searchText, candidate as HTMLElement);
-				return;
+				return processInlineContent(searchText, candidate as HTMLElement);
 			}
 		}
 	}
 
-	processInlineContent(innerContent, tempDiv);
+	return processInlineContent(innerContent, tempDiv);
 }
 
-function processContentParagraphs(sourceParagraphs: Element[], tempDiv: HTMLDivElement) {
+function processContentParagraphs(sourceParagraphs: Element[], tempDiv: HTMLDivElement): HTMLElement | null {
 	// Strip each target paragraph's text once, reused across every source
 	// paragraph and both the exact and substring passes below.
 	const targets = Array.from(tempDiv.querySelectorAll('p'))
 		.map(p => ({ el: p, text: stripHtml(p.outerHTML).trim() }));
 
+	let firstMark: HTMLElement | null = null;
 	sourceParagraphs.forEach(sourceParagraph => {
 		const sourceText = stripHtml(sourceParagraph.outerHTML).trim();
 		if (!sourceText) return;
@@ -381,7 +485,7 @@ function processContentParagraphs(sourceParagraphs: Element[], tempDiv: HTMLDivE
 		const exact = targets.find(t => t.text === sourceText);
 		if (exact) {
 			debugLog('Highlights', 'Found matching paragraph:', exact.el.outerHTML);
-			wrapElementWithMark(exact.el);
+			firstMark = firstMark ?? wrapElementWithMark(exact.el);
 			return;
 		}
 
@@ -391,9 +495,10 @@ function processContentParagraphs(sourceParagraphs: Element[], tempDiv: HTMLDivE
 		const container = targets.find(t => t.text.includes(sourceText));
 		if (container) {
 			debugLog('Highlights', 'Found containing paragraph for partial highlight:', container.el.outerHTML);
-			processInlineContent(sourceParagraph.outerHTML, container.el, true);
+			firstMark = firstMark ?? processInlineContent(sourceParagraph.outerHTML, container.el, true);
 		}
 	});
+	return firstMark;
 }
 
 // Locate the text node + offset for a character position within `root`'s
@@ -415,28 +520,28 @@ function findTextNodeAtOffset(root: Node, offset: number): { node: Node; index: 
 // mid-sentence), so it uses extractContents() — surroundContents() throws when
 // a range crosses element boundaries. Callers pass a scoped element in that
 // case; the whole-body fallback stays single-node so a range can't span blocks.
-function processInlineContent(content: string, root: HTMLElement, spanInline = false) {
+function processInlineContent(content: string, root: HTMLElement, spanInline = false): HTMLElement | null {
 	const searchText = stripHtml(content).trim();
-	if (!searchText) return;
+	if (!searchText) return null;
 	debugLog('Highlights', 'Searching for text:', searchText);
 
 	if (spanInline) {
 		const index = (root.textContent || '').indexOf(searchText);
-		if (index === -1) return;
+		if (index === -1) return null;
 		const start = findTextNodeAtOffset(root, index);
 		const end = findTextNodeAtOffset(root, index + searchText.length);
-		if (!start || !end) return;
+		if (!start || !end) return null;
 
 		const range = document.createRange();
 		range.setStart(start.node, start.index);
 		range.setEnd(end.node, end.index);
-		if (range.collapsed) return;
+		if (range.collapsed) return null;
 
 		const mark = document.createElement('mark');
 		mark.appendChild(range.extractContents());
 		range.insertNode(mark);
 		debugLog('Highlights', 'Created mark element:', mark.outerHTML);
-		return;
+		return mark;
 	}
 
 	// Single text node match: safe for a whole-body search since the range
@@ -454,6 +559,7 @@ function processInlineContent(content: string, root: HTMLElement, spanInline = f
 		const mark = document.createElement('mark');
 		range.surroundContents(mark);
 		debugLog('Highlights', 'Created mark element:', mark.outerHTML);
-		return;
+		return mark;
 	}
+	return null;
 }

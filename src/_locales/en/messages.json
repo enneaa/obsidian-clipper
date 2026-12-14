@@ -215,6 +215,15 @@
 	"editModel": {
 		"message": "Edit model"
 	},
+	"editNote": {
+		"message": "Edit note"
+	},
+	"notePlaceholder": {
+		"message": "Write a note…"
+	},
+	"addNote": {
+		"message": "Add note"
+	},
 	"editProvider": {
 		"message": "Edit provider"
 	},

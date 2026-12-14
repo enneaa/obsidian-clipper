@@ -86,7 +86,7 @@ export function isDarkColor(color: string): boolean {
 	return brightness < 128;
 }
 
-export function wrapElementWithMark(element: Element): void {
+export function wrapElementWithMark(element: Element): HTMLElement {
 	const mark = document.createElement('mark');
 
 	while (element.firstChild) {
@@ -94,9 +94,10 @@ export function wrapElementWithMark(element: Element): void {
 	}
 	
 	element.appendChild(mark);
+	return mark;
 }
 
-export function wrapTextWithMark(element: Element, highlight: { startOffset: number; endOffset: number }): void {
+export function wrapTextWithMark(element: Element, highlight: { startOffset: number; endOffset: number }): HTMLElement | null {
 	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 	let currentOffset = 0;
 	let startNode = null;
@@ -129,5 +130,8 @@ export function wrapTextWithMark(element: Element, highlight: { startOffset: num
 		
 		const mark = document.createElement('mark');
 		range.surroundContents(mark);
+		return mark;
 	}
+
+	return null;
 }

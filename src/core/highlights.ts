@@ -1221,19 +1221,23 @@ function createHighlightItem(entries: HighlightEntry[], pageUrl: string): HTMLEl
 	if (searchQuery) highlightTextNodes(content, searchQuery);
 	item.appendChild(content);
 
-	const mergedNotes = entries.flatMap(e => e.data.notes ?? []);
-	for (const note of mergedNotes) {
-		const noteEl = document.createElement('div');
-		noteEl.className = 'highlight-item-note';
-		noteEl.textContent = note;
-		item.appendChild(noteEl);
-	}
+	const mergedNotes = [...new Set(entries.flatMap(e => (e.data.notes ?? []).map(note => note.trim())).filter(Boolean))];
+	let currentNotes = [...mergedNotes];
+	const noteElements: HTMLElement[] = [];
 
 	const footer = document.createElement('div');
 	footer.className = 'highlight-item-actions-container';
 
 	const actions = document.createElement('div');
 	actions.className = 'highlight-item-actions';
+
+	const noteBtn = document.createElement('button');
+	noteBtn.className = 'highlight-action-btn clickable-icon';
+	const noteIcon = document.createElement('i');
+	noteIcon.setAttribute('data-lucide', 'pen-line');
+	noteBtn.appendChild(noteIcon);
+	noteBtn.addEventListener('click', () => openNoteEditor());
+	actions.appendChild(noteBtn);
 
 	const copyBtn = document.createElement('button');
 	copyBtn.className = 'highlight-action-btn clickable-icon';
@@ -1267,6 +1271,76 @@ function createHighlightItem(entries: HighlightEntry[], pageUrl: string): HTMLEl
 	footer.appendChild(actions);
 	item.appendChild(footer);
 
+	let noteEditor: HTMLElement | null = null;
+
+	function renderNotes() {
+		for (const el of noteElements) el.remove();
+		noteElements.length = 0;
+		for (const note of currentNotes) {
+			const noteEl = document.createElement('div');
+			noteEl.className = 'highlight-item-note';
+			noteEl.textContent = note;
+			noteEl.title = getMessage('editNote');
+			noteEl.addEventListener('click', () => openNoteEditor());
+			item.insertBefore(noteEl, footer);
+			noteElements.push(noteEl);
+		}
+		noteBtn.title = currentNotes.length > 0 ? getMessage('editNote') : getMessage('addNote');
+	}
+
+	function closeNoteEditor() {
+		if (!noteEditor) return;
+		noteEditor.remove();
+		noteEditor = null;
+		noteElements.forEach(el => { el.hidden = false; });
+	}
+
+	function openNoteEditor() {
+		if (noteEditor) {
+			noteEditor.querySelector('textarea')?.focus();
+			return;
+		}
+
+		const original = currentNotes.join('\n');
+		const wrapper = document.createElement('div');
+		wrapper.className = 'highlight-item-note';
+
+		const textarea = document.createElement('textarea');
+		textarea.value = original;
+		textarea.placeholder = getMessage('notePlaceholder');
+		textarea.rows = 2;
+		wrapper.appendChild(textarea);
+
+		item.insertBefore(wrapper, footer);
+		noteEditor = wrapper;
+		noteElements.forEach(el => { el.hidden = true; });
+		textarea.focus();
+
+		let cancelled = false;
+		textarea.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') {
+				cancelled = true;
+				textarea.blur();
+			} else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+				textarea.blur();
+			}
+		});
+		textarea.addEventListener('blur', async () => {
+			if (cancelled) {
+				closeNoteEditor();
+				return;
+			}
+			const value = textarea.value.trim();
+			if (value !== original.trim()) {
+				await saveHighlightNote(pageUrl, entries.map(entry => entry.data.id), value);
+				currentNotes = value ? [value] : [];
+				renderNotes();
+			}
+			closeNoteEditor();
+		});
+	}
+
+	renderNotes();
 	return item;
 }
 
@@ -1338,6 +1412,20 @@ function displayPath(path: string): string {
 }
 
 // --- Storage mutations ---
+
+async function saveHighlightNote(url: string, highlightIds: string[], note: string) {
+	const result = await browser.storage.local.get('highlights');
+	const allHighlights = (result.highlights || {}) as Record<string, StoredData>;
+	if (!allHighlights[url]) return;
+
+	const ids = new Set(highlightIds);
+	allHighlights[url].highlights = allHighlights[url].highlights.map(highlight => {
+		if (!ids.has(highlight.id)) return highlight;
+		const { notes: _notes, ...rest } = highlight;
+		return note ? { ...rest, notes: [note] } : rest;
+	});
+	await browser.storage.local.set({ highlights: allHighlights });
+}
 
 async function deleteHighlight(url: string, highlightId: string) {
 	const result = await browser.storage.local.get('highlights');
