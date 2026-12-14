@@ -72,9 +72,17 @@ test('Arabic sync section renders its controls and audit log', async ({ openPage
 	await page.locator('#sidebar li[data-section="sync"]').click();
 	await expect(page.locator('#sync-section')).toHaveClass(/active/);
 
-	for (const id of ['#sync-enabled-toggle', '#sync-set-passphrase-btn', '#sync-now-btn', '#sync-audit-list', '#sync-device-list']) {
+	for (const id of ['#sync-set-passphrase-btn', '#sync-now-btn']) {
 		await expect(page.locator(id)).toBeVisible();
 	}
+	// Empty lists have no height, so the surrounding blocks and their empty
+	// states are what must stay visible.
+	await expect(page.locator('.sync-audit')).toBeVisible();
+	await expect(page.locator('.sync-devices')).toBeVisible();
+	await expect(page.locator('#sync-audit-empty')).toBeVisible();
+	// The toggle input is hidden behind its switch.
+	await expect(page.locator('#sync-enabled-toggle')).toBeHidden();
+	await expect(page.locator('#sync-section .checkbox-container').first()).toBeVisible();
 
 	expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
 });

@@ -18,6 +18,8 @@ test('settings page translates labels and keeps them inside the layout', async (
 
 	const bareKeys = await page.evaluate(() =>
 		Array.from(document.querySelectorAll('[data-i18n]'))
+			// Hidden sections and closed modals translate when they are shown.
+			.filter(element => element.getClientRects().length > 0)
 			.map(element => ({ key: element.getAttribute('data-i18n') || '', text: element.textContent || '' }))
 			.filter(({ key, text }) => text.trim() === key.trim())
 			.map(({ key }) => key)
