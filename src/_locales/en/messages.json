@@ -233,6 +233,9 @@
 	"embedded": {
 		"message": "Embedded"
 	},
+	"embeddedMode": {
+		"message": "Close embedded mode"
+	},
 	"enableHighlighterDescription": {
 		"message": "Highlight content on web pages that you can save to Obsidian."
 	},
@@ -339,8 +342,17 @@
 	"failedToSaveFile": {
 		"message": "Failed to save file"
 	},
+	"failedToSaveModel": {
+		"message": "Failed to save model. Please try again."
+	},
 	"failedToSaveProvider": {
 		"message": "Failed to save provider. Please try again."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Failed to toggle the highlighter. Please try again."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Failed to toggle reading view. Please try again."
 	},
 	"feedback": {
 		"message": "Feedback"
@@ -635,6 +647,9 @@
 	},
 	"noteNameFormat": {
 		"message": "Note name"
+	},
+	"noteNameRequired": {
+		"message": "Note name is required."
 	},
 	"noteNameFormatDescription": {
 		"message": "Format for the file name of the note. You can use variables like {{title}}, {{date}}, and {{published}} to pre-populate data from the page. $link_start$Learn more$link_end$.",

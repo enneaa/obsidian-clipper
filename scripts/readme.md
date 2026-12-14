@@ -31,9 +31,16 @@ npm run add-locale fr
 ./scripts/bump-version.sh 1.0.1
 ```
 
-- Updates `version` in `package.json`, all browser manifests, and `dev/manifest.json`
-- Updates `MARKETING_VERSION` in the Xcode project
-- Increments `CURRENT_PROJECT_VERSION` by 1
+- Updates `version` in `package.json` and the three browser manifests (`src/manifest.chrome.json`, `src/manifest.firefox.json`, `src/manifest.safari.json`)
+- Updates `MARKETING_VERSION` in the Xcode project and increments `CURRENT_PROJECT_VERSION` by 1
+- Works on macOS, Linux and Windows (Git Bash) through Node.js instead of `sed -i`
+- Verifies that every version matches before and after the update
+
+To verify versions without changing them:
+
+```bash
+./scripts/bump-version.sh --check
+```
 
 ### Changelog
 

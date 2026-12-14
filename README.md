@@ -36,13 +36,25 @@ See the [help wanted](https://github.com/obsidianmd/obsidian-clipper/issues?q=is
 In no particular order:
 
 - [x] Annotate highlights
-- [ ] Template directory
-- [ ] Sync settings across browsers
+- [x] Template directory — browse and install curated templates from settings (2.0.0)
+- [x] Sync settings across browsers — end-to-end encrypted sync through a Git, WebDAV, or S3 target (2.0.0)
 - [x] A separate icon for Web Clipper (1.6.3)
 - [x] Template validation (1.1.0)
 - [x] Template logic (if/for)  (1.1.0)
 - [x] Save images locally ([Obsidian 1.8.0](https://obsidian.md/changelog/2024-12-18-desktop-v1.8.0/))
 - [x] Translate UI into more languages — help is welcomed
+
+## Changelog
+
+### 2.0.0
+
+- **Sync settings across browsers.** Enable sync in settings to keep templates, properties, reader, interpreter, and general settings in step across devices through a Git, WebDAV, or S3 target. The sync file is encrypted with AES-GCM using a passphrase you choose, which is never stored or sent.
+- **Secret vault.** Optionally include individual provider API keys and cloud target credentials in the encrypted sync file. Off by default, opt in per item, and the credentials of the target that transports the sync file are never included.
+- **Migration package.** Export all settings to a single versioned file and import it on another device, with a preview of the changes before anything is written.
+- **Template directory.** Browse a curated set of templates in settings and install them with one click.
+- **TickTick / Dida365.** Save clips as tasks through a new cloud target.
+- Complete English and Simplified Chinese strings; other languages fall back to English.
+- Continuous integration runs the type check, tests, all three browser builds, and a localization check.
 
 ## Developers
 
