@@ -10,6 +10,7 @@ import {
 	rebuildTemplateList
 } from '../managers/template-manager';
 import { updateTemplateList, showTemplateEditor, initializeAddPropertyButton, initializeTemplateValidation } from '../managers/template-ui';
+import { initializeTemplateDirectory } from '../managers/template-directory';
 import { initializeGeneralSettings } from '../managers/general-settings';
 import { initializeInterpreterSettings } from '../managers/interpreter-settings';
 import { showSettingsSection, initializeSidebar } from '../managers/settings-section-ui';
@@ -181,6 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 		addMenuItemListener('.export-template-btn', 'template-actions-menu', exportTemplate);
 		addMenuItemListener('.import-template-btn', 'template-actions-menu', showTemplateImportModal);
 		addMenuItemListener('#copy-template-json-btn', 'template-actions-menu', copyCurrentTemplateToClipboard);
+		initializeTemplateDirectory();
 	}
 
 	function duplicateCurrentTemplate(): void {

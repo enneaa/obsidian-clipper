@@ -1,0 +1,199 @@
+{
+	"schemaVersion": 1,
+	"templates": [
+		{
+			"id": "article",
+			"name": {
+				"en": "Article",
+				"zh_CN": "文章"
+			},
+			"description": {
+				"en": "A general-purpose template for articles and blog posts, with title, author, publication date, description, and tags.",
+				"zh_CN": "适用于文章和博客的通用模板，包含标题、作者、发布日期、摘要和标签。"
+			},
+			"source": {
+				"name": "Obsidian Web Clipper",
+				"url": "https://help.obsidian.md/web-clipper/templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{title}}",
+				"path": "Clippings",
+				"noteContentFormat": "{{content}}",
+				"properties": [
+					{ "name": "title", "value": "{{title}}", "type": "text" },
+					{ "name": "source", "value": "{{url}}", "type": "text" },
+					{ "name": "author", "value": "{{author|split:\", \"|wikilink|join}}", "type": "multitext" },
+					{ "name": "published", "value": "{{published}}", "type": "date" },
+					{ "name": "created", "value": "{{date}}", "type": "date" },
+					{ "name": "description", "value": "{{description}}", "type": "text" },
+					{ "name": "tags", "value": "clippings", "type": "multitext" }
+				],
+				"triggers": []
+			}
+		},
+		{
+			"id": "read-later",
+			"name": {
+				"en": "Read later",
+				"zh_CN": "稍后阅读"
+			},
+			"description": {
+				"en": "A minimal template that keeps the page content with its title, source URL, and domain.",
+				"zh_CN": "极简模板，仅保留页面内容以及标题、来源链接和域名。"
+			},
+			"source": {
+				"name": "Obsidian Web Clipper",
+				"url": "https://help.obsidian.md/web-clipper/templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{title}}",
+				"path": "Clippings",
+				"noteContentFormat": "{{content}}",
+				"properties": [
+					{ "name": "title", "value": "{{title}}", "type": "text" },
+					{ "name": "source", "value": "{{url}}", "type": "text" },
+					{ "name": "domain", "value": "{{domain}}", "type": "text" }
+				],
+				"triggers": []
+			}
+		},
+		{
+			"id": "youtube",
+			"name": {
+				"en": "YouTube video",
+				"zh_CN": "YouTube 视频"
+			},
+			"description": {
+				"en": "Clips a YouTube video with its title, channel, upload date, and thumbnail using schema.org data.",
+				"zh_CN": "使用 schema.org 数据剪藏 YouTube 视频的标题、频道、上传日期和缩略图。"
+			},
+			"source": {
+				"name": "Clipper template examples",
+				"url": "https://github.com/kepano/clipper-templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{schema:author}} – {{schema:name}}",
+				"path": "Clippings",
+				"noteContentFormat": "![{{schema:name}}]({{url}})",
+				"properties": [
+					{ "name": "title", "value": "{{schema:name}}", "type": "text" },
+					{ "name": "author", "value": "{{schema:author|wikilink}}", "type": "multitext" },
+					{ "name": "published", "value": "{{schema:uploadDate|date:YYYY-MM-DD}}", "type": "date" },
+					{ "name": "source", "value": "{{url}}", "type": "text" },
+					{ "name": "image", "value": "{{schema:thumbnailUrl|slice:0}}", "type": "text" },
+					{ "name": "created", "value": "{{date}}", "type": "text" },
+					{ "name": "tags", "value": "videos", "type": "text" }
+				],
+				"triggers": [
+					"https://www.youtube.com/watch"
+				]
+			}
+		},
+		{
+			"id": "imdb",
+			"name": {
+				"en": "IMDb title",
+				"zh_CN": "IMDb 条目"
+			},
+			"description": {
+				"en": "Clips an IMDb title reference page with its genre, director, cast, rating, and year.",
+				"zh_CN": "剪藏 IMDb 条目的参考页面，包含类型、导演、演员、评分和年份。"
+			},
+			"source": {
+				"name": "Clipper template examples",
+				"url": "https://github.com/kepano/clipper-templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{schema:@Movie:name}}",
+				"path": "Clippings",
+				"noteContentFormat": "{{schema:@Movie:description}}",
+				"properties": [
+					{ "name": "title", "value": "{{schema:@Movie:name}}", "type": "text" },
+					{ "name": "genre", "value": "{{schema:@Movie:genre|wikilink|join}}", "type": "multitext" },
+					{ "name": "director", "value": "{{selector:[data-testid=\"title-pc-principal-credit\"]:first-child a|unique|wikilink|join}}", "type": "multitext" },
+					{ "name": "cast", "value": "{{selector:[data-testid=\"title-pc-principal-credit\"]:nth-child(3) a|unique|wikilink|join}}", "type": "multitext" },
+					{ "name": "rating", "value": "{{selector:[data-testid=\"hero-rating-bar__user-rating__score\"] span}}", "type": "number" },
+					{ "name": "year", "value": "{{schema:@Movie:datePublished|split:\"-\"|slice:0,1}}", "type": "number" },
+					{ "name": "image", "value": "{{schema:@Movie:image}}", "type": "text" }
+				],
+				"triggers": [
+					"/^https:\\/\\/www\\.imdb\\.com\\/title\\/tt\\d+\\/reference\\/?$/"
+				]
+			}
+		},
+		{
+			"id": "recipe",
+			"name": {
+				"en": "Recipe",
+				"zh_CN": "食谱"
+			},
+			"description": {
+				"en": "Clips a recipe with ingredients, prep and cook times, servings, category, and rating from schema.org data.",
+				"zh_CN": "从 schema.org 数据剪藏食谱的配料、准备和烹饪时间、份量、分类和评分。"
+			},
+			"source": {
+				"name": "Clipper template examples",
+				"url": "https://github.com/kepano/clipper-templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{schema:name}}",
+				"path": "Clippings",
+				"noteContentFormat": "## Ingredients\n\n{{selector:.ingredients li|list}}",
+				"properties": [
+					{ "name": "title", "value": "{{schema:name}}", "type": "text" },
+					{ "name": "author", "value": "{{schema:author.name|wikilink}}", "type": "text" },
+					{ "name": "prep_time", "value": "{{schema:prepTime}}", "type": "text" },
+					{ "name": "cook_time", "value": "{{schema:cookTime}}", "type": "text" },
+					{ "name": "servings", "value": "{{schema:recipeYield}}", "type": "text" },
+					{ "name": "category", "value": "{{schema:recipeCategory}}", "type": "text" },
+					{ "name": "rating", "value": "{{schema:aggregateRating.ratingValue}}", "type": "number" },
+					{ "name": "image", "value": "{{meta:property:og:image}}", "type": "text" }
+				],
+				"triggers": [
+					"schema:@Recipe"
+				]
+			}
+		},
+		{
+			"id": "book",
+			"name": {
+				"en": "Book",
+				"zh_CN": "图书"
+			},
+			"description": {
+				"en": "Clips a Goodreads book page with its author, genre, page count, year, rating, and cover.",
+				"zh_CN": "剪藏 Goodreads 图书页面，包含作者、类型、页数、年份、评分和封面。"
+			},
+			"source": {
+				"name": "Clipper template examples",
+				"url": "https://github.com/kepano/clipper-templates"
+			},
+			"template": {
+				"behavior": "create",
+				"noteNameFormat": "{{selector:.BookPageTitleSection__title h1}}",
+				"path": "Clippings",
+				"noteContentFormat": "{{selector:.BookPageMetadataSection__description}}",
+				"properties": [
+					{ "name": "categories", "value": "[[Books]]", "type": "multitext" },
+					{ "name": "title", "value": "{{selector:.BookPageTitleSection__title h1}}", "type": "text" },
+					{ "name": "author", "value": "{{selector:.ContributorLink__name|unique|wikilink|join}}", "type": "multitext" },
+					{ "name": "genre", "value": "{{selector:.BookPageMetadataSection__genres .BookPageMetadataSection__genreButton|wikilink|join}}", "type": "multitext" },
+					{ "name": "pages", "value": "{{selector:p[data-testid='pagesFormat']|split:\", \"|slice:0|split:\" \"|slice:0}}", "type": "number" },
+					{ "name": "year", "value": "{{selector:p[data-testid='publicationInfo']|split:\" \"|last}}", "type": "number" },
+					{ "name": "scoreGr", "value": "{{selector:.RatingStatistics__rating|first|round:2}}", "type": "number" },
+					{ "name": "cover", "value": "{{selector:.BookCover__image img?src|first}}", "type": "text" },
+					{ "name": "created", "value": "{{date}}", "type": "date" },
+					{ "name": "tags", "value": "books, to-read", "type": "multitext" }
+				],
+				"triggers": [
+					"https://www.goodreads.com/book/show/"
+				]
+			}
+		}
+	]
+}

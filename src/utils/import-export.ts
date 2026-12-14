@@ -147,7 +147,7 @@ export function importTemplate(input?: HTMLInputElement): void {
 	}
 }
 
-function validateImportedTemplate(template: Partial<Template>): boolean {
+export function validateImportedTemplate(template: Partial<Template>): boolean {
 	const requiredFields: (keyof Template)[] = ['name', 'behavior', 'properties', 'noteContentFormat'];
 	const validTypes = ['text', 'multitext', 'number', 'checkbox', 'date', 'datetime'];
 	
@@ -188,7 +188,7 @@ function handleFiles(files: FileList): void {
 	Array.from(files).forEach(importTemplateFile);
 }
 
-async function processImportedTemplate(importedTemplate: Partial<Template>): Promise<Template> {
+export async function processImportedTemplate(importedTemplate: Partial<Template>): Promise<Template> {
 	console.log('Processing imported template:', importedTemplate);
 
 	if (!validateImportedTemplate(importedTemplate)) {

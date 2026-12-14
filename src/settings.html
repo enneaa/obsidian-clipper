@@ -25,6 +25,7 @@
 						<li class="sidebar-heading" data-i18n="templatesHeading">Templates</li>
 					</ul>
 					<button type="button" id="new-template-btn" class="mod-cta" data-i18n="newTemplate">New&nbsp;template</button>
+					<button type="button" id="template-directory-btn" data-i18n="templateDirectory">Template&nbsp;directory</button>
 					<ul id="template-list"></ul>
 					
 				</div>
@@ -788,6 +789,25 @@
 				<div class="modal-button-container">
 					<button class="import-confirm-btn mod-cta" data-i18n="import">Import</button>
 					<button class="import-cancel-btn" data-i18n="cancel">Cancel</button>
+				</div>
+			</div>
+		</div>
+
+		<div id="template-directory-modal" class="modal-container">
+			<div class="modal-bg"></div>
+			<div class="modal template-directory-modal">
+				<div class="modal-header">
+					<div class="modal-title" data-i18n="templateDirectory">Template directory</div>
+				</div>
+				<div class="modal-content">
+					<input type="text" id="template-directory-search" class="template-directory-search" data-i18n="templateDirectorySearch" placeholder="Search templates" spellcheck="false" />
+					<div class="template-directory-body">
+						<ul id="template-directory-list" class="template-directory-list"></ul>
+						<div id="template-directory-preview" class="template-directory-preview"></div>
+					</div>
+				</div>
+				<div class="modal-button-container">
+					<button type="button" id="template-directory-close-btn" data-i18n="close">Close</button>
 				</div>
 			</div>
 		</div>

@@ -1028,6 +1028,42 @@
 	"templateCopyError": {
 		"message": "Failed to copy template JSON to clipboard"
 	},
+	"templateDirectory": {
+		"message": "Template directory"
+	},
+	"templateDirectoryEmpty": {
+		"message": "No templates match your search."
+	},
+	"templateDirectoryInstall": {
+		"message": "Install"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Installed"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Failed to install template."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "Installed “$1”."
+	},
+	"templateDirectoryInvalid": {
+		"message": "This template is invalid and cannot be installed."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Any page"
+	},
+	"templateDirectorySearch": {
+		"message": "Search templates"
+	},
+	"templateDirectorySelect": {
+		"message": "Select a template to browse its details."
+	},
+	"templateDirectorySource": {
+		"message": "Source"
+	},
+	"templateDirectoryTriggers": {
+		"message": "Triggers"
+	},
 	"templateErrorCount": {
 		"message": "There is an error in your template."
 	},

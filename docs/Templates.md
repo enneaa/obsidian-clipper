@@ -22,6 +22,19 @@ To import a template:
 
 To export a template click **Export** in the top right. This will download the template `.json` file. You can also copy the template data to your clipboard via the **More** menu.
 
+## Browse the template directory
+
+Web Clipper includes a small curated template directory that you can browse without leaving settings.
+
+1. Open the extension and click the **[[Settings]]** cog icon.
+2. In the sidebar, under **Templates**, click **Template directory**.
+3. Search or select a template to preview its name, description, source, and [[#Automatically trigger a template|triggers]].
+4. Click **Install** to add it to your templates.
+
+Installed templates use the same import pipeline as JSON files: a new template is created with a unique name, so templates you already have are never overwritten. Installed templates are not updated automatically; install a newer version yourself if you want to replace one.
+
+The built-in directory includes Article, Read later, YouTube video, IMDb title, Recipe, and Book. It is bundled with the extension, so no network access or extra permissions are required. Downloading templates from a remote directory is not supported yet.
+
 ## Template settings
 
 ### Behavior
