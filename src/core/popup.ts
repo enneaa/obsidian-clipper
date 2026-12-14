@@ -16,7 +16,7 @@ import { initializeInterpreter, handleInterpreterUI, collectPromptVariables } fr
 import { getPopupPlugins, PopupPluginContext } from './plugin-system';
 import { initExtensions } from '../ext/index';
 import { adjustNoteNameHeight } from '../utils/ui-utils';
-import { debugLog } from '../utils/debug';
+import { debugLog, isDebugMode } from '../utils/debug';
 import { showVariables, initializeVariablesPanel, updateVariablesPanel } from '../managers/inspect-variables';
 import { isBlankPage, isValidUrl, isRestrictedUrl } from '../utils/active-tab-manager';
 import { memoizeWithExpiration } from '../utils/memoize';
@@ -167,7 +167,16 @@ async function initializeExtension(tabId: number) {
 		
 		// First, add the browser class to allow browser-specific styles to apply
 		await addBrowserClassToHtml();
-		
+
+		// Android shows the popup in a full-width sheet. Firefox doesn't expose
+		// getPlatformInfo in the embedded iframe.
+		const isAndroid = browser.runtime.getPlatformInfo
+			? (await browser.runtime.getPlatformInfo()).os === 'android'
+			: /android/i.test(navigator.userAgent);
+		if (isAndroid) {
+			document.documentElement.classList.add('is-android', 'is-mobile');
+		}
+
 		// Set an initial large height to allow the browser to determine the maximum height
 		// This is necessary for browsers that allow scaling the popup via page zoom
 		document.documentElement.style.setProperty('--chromium-popup-height', '2000px');
@@ -1015,8 +1024,10 @@ async function fillTemplateFieldValues(currentTabId: number, template: Template 
 		}
 	}
 
-	const replacedTemplate = await getReplacedTemplate(template, variables, currentTabId!, currentUrl);
-	debugLog('Variables', 'Current template with replaced variables:', JSON.stringify(replacedTemplate, null, 2));
+	if (isDebugMode()) {
+		const replacedTemplate = await getReplacedTemplate(template, variables, currentTabId!, currentUrl);
+		debugLog('Variables', 'Current template with replaced variables:', JSON.stringify(replacedTemplate, null, 2));
+	}
 }
 
 function setupMetadataToggle() {

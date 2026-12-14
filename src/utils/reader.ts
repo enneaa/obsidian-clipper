@@ -4,6 +4,7 @@ import { detectBrowser } from './browser-detection';
 import { flattenShadowDom as flattenShadowDomUtil } from './flatten-shadow-dom';
 import { getLocalStorage, setLocalStorage } from './storage-utils';
 import hljs from 'highlight.js';
+import knapSyntax from 'knap/highlightjs';
 import { getDomain } from './string-utils';
 import type { HighlighterAPI } from './highlighter';
 import * as localHighlighter from './highlighter';
@@ -31,6 +32,8 @@ import { saveFile } from './file-utils';
 import { parseForClip } from './clip-utils';
 import { updateSidebarWidth, addResizeHandle, cleanupResizeHandlers } from './iframe-resize';
 import { setElementHTML, setSVGChildren, serializeChildren } from './dom-utils';
+
+hljs.registerLanguage('knap', knapSyntax);
 
 // Mobile viewport settings
 const VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1';
@@ -1373,7 +1376,7 @@ export class Reader {
 		}
 	}
 
-	private static cleanupScripts(doc: Document) {
+	private static cleanupScripts(doc: Document, { keepTimers = false }: { keepTimers?: boolean } = {}) {
 		try {
 			// Polyfill requestIdleCallback for WebKit-based browsers (e.g. Orion)
 			// that don't support it — page scripts may reference it in disconnectedCallback
@@ -1383,7 +1386,7 @@ export class Reader {
 			}
 
 			// Only attempt to clear timeouts if we have access to these methods
-			if (typeof window !== 'undefined' && window.clearTimeout && window.clearInterval) {
+			if (!keepTimers && typeof window !== 'undefined' && window.clearTimeout && window.clearInterval) {
 				const nativeClearTimeout = window.clearTimeout.bind(window);
 				const nativeClearInterval = window.clearInterval.bind(window);
 
@@ -2052,7 +2055,8 @@ export class Reader {
 			}
 
 			// Remove page scripts and their effects
-			this.cleanupScripts(doc);
+			// YouTube's player keeps downloading the preserved video on page timers.
+			this.cleanupScripts(doc, { keepTimers: !!youtubeVideoElement });
 
 			// Clear body attributes
 			while (doc.body.attributes.length > 0) {
