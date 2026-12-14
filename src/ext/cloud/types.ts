@@ -54,17 +54,45 @@ export interface SiyuanConfig {
 	defaultPath?: string;
 }
 
+export type TickTickRegion = 'global' | 'china';
+
+export interface TickTickConfig {
+	type: 'ticktick';
+	id: string;
+	name: string;
+	region: TickTickRegion;
+	projectId: string;
+	projectName?: string;
+	tags?: string[];
+	priority?: 0 | 1 | 3 | 5;
+}
+
 // Union type for all cloud target configurations
-export type CloudTarget = GitRepoConfig | WebdavConfig | S3Config | FastNoteConfig | SiyuanConfig;
+export type CloudTarget = GitRepoConfig | WebdavConfig | S3Config | FastNoteConfig | SiyuanConfig | TickTickConfig;
 export type CloudTargetType = CloudTarget['type'];
 
 // Template behavior mapping to upload mode
 export type UploadMode = 'create' | 'append' | 'prepend' | 'overwrite';
 
+export interface TickTickProject {
+	id: string;
+	name: string;
+	closed?: boolean;
+}
+
+export interface CreateTaskInput {
+	title: string;
+	content: string;
+}
+
 // Remote client interface - all clients must implement this
 export interface RemoteClient {
 	upload(path: string, content: string, mode: UploadMode): Promise<void>;
 	ping(): Promise<void>;
+	// Task-based targets create a new task per clip instead of uploading a file.
+	createTask?(task: CreateTaskInput): Promise<void>;
+	// Used by the settings UI to populate the project picker.
+	listProjects?(): Promise<TickTickProject[]>;
 }
 
 // Remote target interface - all adapters must implement this

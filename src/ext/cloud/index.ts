@@ -3,7 +3,7 @@
  * Exports main interfaces and functions
  */
 
-export { CloudTarget, GitRepoConfig, WebdavConfig, S3Config, FastNoteConfig, UploadResult, UploadRequest, RemoteTarget, RemoteClient, UploadMode } from './types';
+export { CloudTarget, GitRepoConfig, WebdavConfig, S3Config, FastNoteConfig, TickTickConfig, TickTickRegion, TickTickProject, CreateTaskInput, UploadResult, UploadRequest, RemoteTarget, RemoteClient, UploadMode } from './types';
 
 export { executeRemoteUpload, getActiveCloudTarget, testCloudConnection, ALL_TARGETS } from './upload';
 
@@ -13,10 +13,12 @@ export { gitRepoTarget } from './adapters/git-repo';
 export { webdavTarget } from './adapters/webdav';
 export { s3Target } from './adapters/s3';
 export { fastNoteTarget } from './adapters/fast-note';
+export { ticktickTarget } from './adapters/ticktick';
 
 export { GitRepoClient } from './clients/git-repo-client';
 export { WebdavClient } from './clients/webdav-client';
 export { S3Client } from './clients/s3-client';
 export { FastNoteClient } from './clients/fast-note-client';
+export { TickTickClient } from './clients/ticktick-client';
 
 export { mountCloudSettings, renderCloudTargetList } from './ui/cloud-settings';

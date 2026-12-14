@@ -5,9 +5,10 @@
 
 import { showModal, hideModal } from '../../../utils/modal-utils';
 import { initializeIcons } from '../../../icons/icons';
-import { CloudTarget, CloudTargetType } from '../types';
+import { CloudTarget, CloudTargetType, TickTickRegion } from '../types';
 import { ALL_TARGETS, testCloudConnection } from '../upload';
-import { generateId, setSecret } from '../adapters/base';
+import { generateId, setSecret, getSecret } from '../adapters/base';
+import { TickTickClient } from '../clients/ticktick-client';
 import { renderCloudTargetList } from './cloud-settings';
 import { t } from '../cloud-i18n';
 
@@ -354,9 +355,155 @@ function renderTypeFields(type: CloudTargetType, existingConfig?: CloudTarget): 
 				</div>
 			`;
 			break;
+
+		case 'ticktick':
+			container.innerHTML = `
+				<div class="setting-item">
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-region" data-i18n="cloudTickTickLabelRegion">Region</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickRegionDescription">TickTick.com for the international version, Dida365.com for the China version.</div>
+					</div>
+					<div class="setting-item-control">
+						<select id="cloud-ticktick-region" class="dropdown">
+							<option value="global" ${config.region !== 'china' ? 'selected' : ''}>TickTick (ticktick.com)</option>
+							<option value="china" ${config.region === 'china' ? 'selected' : ''}>滴答清单 (dida365.com)</option>
+						</select>
+					</div>
+				</div>
+				<div class="setting-item">
+					<div class="setting-item-info">
+						<label for="cloud-token" data-i18n="cloudTickTickLabelToken">API Token</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickTokenDescription">Personal API token from TickTick Settings → Integrations → API.</div>
+					</div>
+					<div class="setting-item-control">
+						<input type="password" id="cloud-token" placeholder="${isEditing ? '(unchanged)' : 'API token'}" />
+					</div>
+				</div>
+				<div class="setting-item">
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-project-id" data-i18n="cloudTickTickLabelProject">Default project</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickProjectDescription">Project ID for new tasks. Load projects after entering a token, or enter an ID manually.</div>
+					</div>
+					<div class="setting-item-control">
+						<input type="text" id="cloud-ticktick-project-id" value="${config.projectId || ''}" placeholder="Project ID" />
+					</div>
+				</div>
+				<div class="add-btn">
+					<a id="cloud-ticktick-load-projects" href="#">${t('cloudTickTickLoadProjects')}</a>
+				</div>
+				<div class="setting-item" id="cloud-ticktick-project-picker" style="display: none;">
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-project-select" data-i18n="cloudTickTickLabelProjects">Projects</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickProjectsDescription">Choose a project to fill in the project ID.</div>
+					</div>
+					<div class="setting-item-control">
+						<select id="cloud-ticktick-project-select" class="dropdown"></select>
+					</div>
+				</div>
+				<div class="setting-item">
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-tags" data-i18n="cloudTickTickLabelTags">Default tags</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickTagsDescription">Comma-separated tags added to each task. Optional.</div>
+					</div>
+					<div class="setting-item-control">
+						<input type="text" id="cloud-ticktick-tags" value="${(config.tags || []).join(', ')}" placeholder="tag1, tag2" />
+					</div>
+				</div>
+				<div class="setting-item">
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-priority" data-i18n="cloudTickTickLabelPriority">Default priority</label>
+						<div class="setting-item-description" data-i18n="cloudTickTickPriorityDescription">Priority for new tasks.</div>
+					</div>
+					<div class="setting-item-control">
+						<select id="cloud-ticktick-priority" class="dropdown">
+							<option value="0" ${(config.priority || 0) === 0 ? 'selected' : ''}>${t('cloudTickTickPriorityNone')}</option>
+							<option value="1" ${config.priority === 1 ? 'selected' : ''}>${t('cloudTickTickPriorityLow')}</option>
+							<option value="3" ${config.priority === 3 ? 'selected' : ''}>${t('cloudTickTickPriorityMedium')}</option>
+							<option value="5" ${config.priority === 5 ? 'selected' : ''}>${t('cloudTickTickPriorityHigh')}</option>
+						</select>
+					</div>
+				</div>
+			`;
+			break;
 	}
 
 	initializeIcons(container);
+
+	if (type === 'ticktick') {
+		initializeTickTickProjectLoader();
+	}
+}
+
+function initializeTickTickProjectLoader(): void {
+	const link = document.getElementById('cloud-ticktick-load-projects') as HTMLAnchorElement;
+	const tokenInput = document.getElementById('cloud-token') as HTMLInputElement;
+	const regionSelect = document.getElementById('cloud-ticktick-region') as HTMLSelectElement;
+	const projectIdInput = document.getElementById('cloud-ticktick-project-id') as HTMLInputElement;
+	const picker = document.getElementById('cloud-ticktick-project-picker') as HTMLElement;
+	const projectSelect = document.getElementById('cloud-ticktick-project-select') as HTMLSelectElement;
+
+	if (!link || !tokenInput || !regionSelect || !projectIdInput || !picker || !projectSelect) return;
+
+	link.addEventListener('click', async (event) => {
+		event.preventDefault();
+		if (link.getAttribute('aria-busy') === 'true') return;
+
+		let token = tokenInput.value.trim();
+		if (!token && editingTarget) {
+			token = (await getSecret('ticktick', editingTarget.id)) || '';
+		}
+		if (!token) {
+			alert(t('cloudTickTickErrorTokenRequired'));
+			return;
+		}
+
+		const originalText = link.textContent;
+		link.textContent = t('cloudTickTickLoadingProjects');
+		link.setAttribute('aria-busy', 'true');
+
+		try {
+			const client = new TickTickClient({
+				region: regionSelect.value as TickTickRegion,
+				token,
+				projectId: projectIdInput.value.trim(),
+			});
+			const projects = await client.listProjects();
+
+			projectSelect.textContent = '';
+			const placeholder = document.createElement('option');
+			placeholder.value = '';
+			placeholder.textContent = t('cloudTickTickSelectProject');
+			projectSelect.appendChild(placeholder);
+
+			for (const project of projects) {
+				const option = document.createElement('option');
+				option.value = project.id;
+				option.textContent = project.closed
+					? `${project.name} (${t('cloudTickTickClosed')})`
+					: project.name;
+				projectSelect.appendChild(option);
+			}
+
+			projectSelect.value = projectIdInput.value.trim();
+			picker.style.display = '';
+
+			if (projects.length === 0) {
+				alert(t('cloudTickTickNoProjects'));
+			}
+		} catch (error) {
+			const detail = error instanceof Error ? error.message : '';
+			alert(`${t('cloudTickTickLoadProjectsFailed')}${detail ? `\n\n${t(detail)}` : ''}`);
+		} finally {
+			link.textContent = originalText;
+			link.removeAttribute('aria-busy');
+		}
+	});
+
+	projectSelect.addEventListener('change', () => {
+		if (projectSelect.value) {
+			projectIdInput.value = projectSelect.value;
+		}
+	});
 }
 
 function collectFormData(): { config: CloudTarget | null; secret: string; error: string | null } {
@@ -513,6 +660,38 @@ function collectFormData(): { config: CloudTarget | null; secret: string; error:
 			};
 			secret = syTokenInput?.value || '';
 			break;
+
+		case 'ticktick':
+			const ttRegionSelect = document.getElementById('cloud-ticktick-region') as HTMLSelectElement;
+			const ttTokenInput = document.getElementById('cloud-token') as HTMLInputElement;
+			const ttProjectInput = document.getElementById('cloud-ticktick-project-id') as HTMLInputElement;
+			const ttTagsInput = document.getElementById('cloud-ticktick-tags') as HTMLInputElement;
+			const ttPrioritySelect = document.getElementById('cloud-ticktick-priority') as HTMLSelectElement;
+
+			const ttRegion = (ttRegionSelect?.value === 'china' ? 'china' : 'global') as TickTickRegion;
+			const ttProjectId = ttProjectInput?.value?.trim();
+			const ttTags = (ttTagsInput?.value || '')
+				.split(',')
+				.map(tag => tag.trim())
+				.filter(Boolean);
+			const ttPriorityValue = parseInt(ttPrioritySelect?.value || '0', 10);
+			const ttPriority = ([0, 1, 3, 5].includes(ttPriorityValue) ? ttPriorityValue : 0) as 0 | 1 | 3 | 5;
+
+			if (!ttProjectId) {
+				return { config: null, secret: '', error: t('cloudTickTickErrorProject') };
+			}
+
+			config = {
+				type: 'ticktick',
+				id,
+				name,
+				region: ttRegion,
+				projectId: ttProjectId,
+				tags: ttTags,
+				priority: ttPriority
+			};
+			secret = ttTokenInput?.value || '';
+			break;
 	}
 
 	return { config, secret, error: null };
@@ -572,10 +751,6 @@ async function handleTest(): Promise<void> {
 	}
 
 	const success = await testCloudConnection(config);
-
-	if (!secret) {
-		await setSecret(adapter.secretPrefix, config.id, '');
-	}
 
 	if (testBtn) {
 		testBtn.textContent = originalText;

@@ -73,7 +73,7 @@ The Cloud section configures where **Save to cloud** stores clipped notes.
 - **Cloud targets** — add, edit, or remove cloud storage targets.
 - Use **Test connection** in the target editor to check the configuration before saving.
 
-Supported target types include WebDAV, S3-compatible storage, Git repositories, SiYuan, and Fast Note.
+Supported target types include WebDAV, S3-compatible storage, Git repositories, SiYuan, Fast Note, and TickTick / Dida365.
 
 ## Interpreter
 

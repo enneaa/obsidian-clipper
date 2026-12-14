@@ -9,6 +9,7 @@ import { webdavTarget } from './adapters/webdav';
 import { s3Target } from './adapters/s3';
 import { fastNoteTarget } from './adapters/fast-note';
 import { siyuanTarget } from './adapters/siyuan';
+import { ticktickTarget } from './adapters/ticktick';
 import { getSecret } from './adapters/base';
 import { sanitizeFileName } from '../../utils/string-utils';
 
@@ -18,7 +19,8 @@ export const ALL_TARGETS: RemoteTarget[] = [
 	webdavTarget,
 	s3Target,
 	fastNoteTarget,
-	siyuanTarget
+	siyuanTarget,
+	ticktickTarget
 ];
 
 /**
@@ -60,8 +62,19 @@ export async function executeRemoteUpload(request: UploadRequest): Promise<Uploa
 		// Create client
 		const client = adapter.createClient(target, secret);
 
+		// Task-based targets create a new task instead of uploading a file.
+		if (client.createTask) {
+			await client.createTask({
+				title: request.title,
+				content: request.content,
+			});
+			return {
+				success: true
+			};
+		}
+
 		// Build path - concatenate cloud target default path with template path
-		const cloudPath = target.defaultPath || '';
+		const cloudPath = ('defaultPath' in target ? target.defaultPath : '') || '';
 		const templatePath = request.template.path || '';
 		const basePath = cloudPath && templatePath ? `${cloudPath}/${templatePath}` : cloudPath || templatePath;
 		const fileName = sanitizeFileName(request.title) + '.md';
