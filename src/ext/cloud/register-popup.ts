@@ -17,12 +17,13 @@
 import { Cloud } from 'lucide';
 import { icons, initializeIcons } from '../../icons/icons';
 import { generateFrontmatter } from '../../utils/obsidian-note-creator';
-import { incrementStat } from '../../utils/storage-utils';
+import { incrementStat, generalSettings } from '../../utils/storage-utils';
 import { executeRemoteUpload } from './upload';
 import { t } from './cloud-i18n';
 
 let initialized = false;
 let observer: MutationObserver | null = null;
+let saveInFlight = false;
 
 const CLOUD_ACTION_ID = 'saveToCloud';
 const CLOUD_MENU_ITEM_CLASS = 'cloud-secondary-action';
@@ -88,9 +89,12 @@ export function getCloudActionLabel(): string {
 }
 
 export async function handleSaveToCloud(): Promise<void> {
+	if (saveInFlight) return;
+
 	const noteContentField = document.getElementById('note-content-field') as HTMLTextAreaElement | null;
 	if (!noteContentField) return;
 
+	saveInFlight = true;
 	const noteNameField = document.getElementById('note-name-field') as HTMLTextAreaElement | null;
 	const pathField = document.getElementById('path-name-field') as HTMLInputElement | null;
 
@@ -115,7 +119,7 @@ export async function handleSaveToCloud(): Promise<void> {
 
 		if (result.success) {
 			try {
-				await incrementStat('cloud' as any);
+				await incrementStat('cloud');
 			} catch (statError) {
 				console.warn('Cloud: failed to increment cloud stat', statError);
 			}
@@ -140,6 +144,8 @@ export async function handleSaveToCloud(): Promise<void> {
 	} catch (error) {
 		console.error('Cloud save error:', error);
 		alert(t('cloudSaveFailed'));
+	} finally {
+		saveInFlight = false;
 	}
 }
 
@@ -184,6 +190,10 @@ function createCloudMenuItem(): HTMLElement {
  */
 function ensureCloudMenuItem(container: HTMLElement): void {
 	if (container.querySelector(`.${CLOUD_MENU_ITEM_CLASS}`)) return;
+
+	// When "Save to cloud" is the main clip action, the popup already renders a
+	// dedicated cloud button. Do not duplicate it in the More menu.
+	if (generalSettings.saveBehavior === 'saveToCloud') return;
 
 	// Disconnect briefly so our own insertion doesn't re-trigger the observer.
 	if (observer) {

@@ -98,6 +98,16 @@ it('validates property values below their row only on blur', () => {
 	expect(document.querySelector('.template-validation')).toBeNull();
 });
 
+it('does not report chat definitions as template diagnostics', () => {
+	const field = document.getElementById('note-content-format') as HTMLTextAreaElement;
+	field.value = '{{chat.system: "You are helpful"}}\n{{chat.context: "{{content}}"}}\n# {{title}}';
+	field.dispatchEvent(new Event('input'));
+	vi.advanceTimersByTime(300);
+	expect(document.querySelector('#note-content-format-validation .validation-error')).toBeNull();
+	expect(document.querySelector('#note-content-format-validation .validation-warning')).toBeNull();
+	expect(document.getElementById('template-error-summary')?.style.display).toBe('none');
+});
+
 it('cancels pending validation when switching templates', () => {
 	const field = document.getElementById('note-content-format') as HTMLTextAreaElement;
 	const view = createTemplateEditor(field);
