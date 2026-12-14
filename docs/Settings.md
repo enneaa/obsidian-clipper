@@ -1,0 +1,111 @@
+---
+permalink: web-clipper/settings
+aliases:
+  - Settings
+---
+[[Introduction to Obsidian Web Clipper|Web Clipper]] settings control how pages are captured, how highlights and templates behave, and how the extension connects to Obsidian and to language models.
+
+Open settings by clicking the settings cog in the extension panel, or by opening the extension's options page from your browser.
+
+## General
+
+General settings control the extension itself and how clipped notes are saved.
+
+### Activity
+
+The activity chart summarizes how often you have clipped and read pages.
+
+- Choose **Saved** or **Read** to switch the metric.
+- Choose **Last 30 days** or **All time** for the period.
+- Choose **Days** or **Weeks** for the aggregation.
+
+### Language
+
+Choose the display language for the extension interface, or use the system default.
+
+### Vaults
+
+By default, clipped notes are saved to the currently open vault in Obsidian. Add vault names here to make them available in the vault picker. Vault names must exactly match the name of the Obsidian vault, not its path. Press <kbd>Enter</kbd> to add a vault.
+
+### Hotkeys
+
+Hotkeys let you open Web Clipper, start a quick clip, or toggle the highlighter from the keyboard. The available key mappings and the way to change them depend on your browser.
+
+### Behavior
+
+- **Save behavior** — choose the default action for the main button: **Add to Obsidian**, **Copy to clipboard**, **Save file**, or **Save to cloud**. The other actions are available in the dropdown menu next to the main button.
+- **Default open behavior** — choose how Web Clipper opens by default:
+  - **Popup** — opens the extension popup.
+  - **Embedded** — opens the clipper inside the current page.
+  - **Reader** — opens the current page in [[Reader|Reader]].
+- **Save clipped note without opening it** — saves the note without opening it in a new tab. Obsidian is still brought to the foreground.
+- **Legacy mode** — uses the URI clipping method compatible with Obsidian 1.6.7 or earlier. The amount of content you can clip is limited by your browser and operating system, and some pages may fail without an error.
+
+### Advanced
+
+- **Reset default template** — remove changes you have made to the default template.
+- **Export all settings** — download all settings, templates, and properties.
+- **Import all settings** — import settings, templates, and properties from a file. This replaces your current configuration.
+
+## Reader
+
+The Reader section previews the reading view and opens [[Reader|Reader]] in a new tab. Reader settings include fonts, typography, themes, image behavior, transcript behavior, and custom CSS. See [[Reader]] for details.
+
+## Highlighter
+
+The Highlighter section controls how highlights are saved and how they appear in clipped notes.
+
+- **Always show highlights** — display saved highlights as soon as a page loads. Turn this off to show highlights only when highlighter mode is active.
+- **Clip behavior** — choose how highlighted content defines the `{{content}}` [[Variables|variable]]:
+  - **Highlight inline** — keep the page content and add highlights.
+  - **Replace the page content** — return only the highlights.
+  - **Do nothing** — return the original content without highlights.
+- **Export highlights** — save your highlights to a file.
+- **Import highlights** — import highlights from a file. Existing highlights are kept.
+
+Notes added to highlights are included as footnotes when highlights are captured. See [[Highlight web pages#Notes|Highlight web pages]] for details.
+
+## Cloud storage
+
+The Cloud section configures where **Save to cloud** stores clipped notes.
+
+- **Active cloud target** — choose the target used when saving to cloud.
+- **Cloud targets** — add, edit, or remove cloud storage targets.
+- Use **Test connection** in the target editor to check the configuration before saving.
+
+Supported target types include WebDAV, S3-compatible storage, Git repositories, SiYuan, and Fast Note.
+
+## Interpreter
+
+The Interpreter section configures [[Interpret web pages|Interpreter]] and its language model providers.
+
+- **Enable interpreter** — turn prompt variables on.
+- **Automatically run** — run prompt variables immediately when a template contains them. This consumes API credits with your model provider. Turn it off to run Interpreter manually.
+- **Providers** — add and configure model providers. Requests are sent directly to the provider you choose; Obsidian does not gather or store request data.
+- **Models** — add and configure the models available in the Interpreter panel.
+- **Default interpreter context** — set the context used to interpret prompt variables. [[Variables|Variables]] can be used here.
+
+## Properties
+
+The Properties section manages the property types available to templates.
+
+- **Import properties** — import a `types.json` file from the `.obsidian` folder in your vault.
+- **Export properties** — save Web Clipper property types to a `types.json` file that can be imported into Obsidian or another Web Clipper installation.
+- **Remove unused properties** — remove property types that are not used by any template.
+
+## Templates
+
+The Templates section is the template editor. Choose a template in the sidebar to edit it, or create a new template with **New template**.
+
+Each template can define:
+
+- **Template name**
+- **Template triggers** — URL patterns or schema.org rules that select the template automatically. See [[Templates#Automatically trigger a template|Templates]].
+- **Behavior** — create a new note, add to an existing note, add to a daily note, or overwrite a note. See [[Templates#Behavior|Templates]].
+- **Note name** and **Note location** — the file name format and folder for the note. These are hidden for daily note behaviors.
+- **Vault** — the default vault for the template, or **Last used**.
+- **Properties** — properties added to the top of the clipped note.
+- **Note content** — the body of the note, using [[Variables|variables]].
+- **Interpreter context** — a template-specific context for prompt variables that overrides the default Interpreter context.
+
+The **More** menu contains **Duplicate**, **Copy as JSON**, **Export**, **Import**, and **Delete**.
