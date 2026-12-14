@@ -6,6 +6,7 @@ import {
 	extractContentBySelector,
 	addSchemaOrgDataToVariables,
 } from './shared';
+import { sanitizeFileName } from './string-utils';
 
 // ---------------------------------------------------------------------------
 // Helper to create minimal BuildVariablesParams with overrides
@@ -49,6 +50,13 @@ describe('buildVariables', () => {
 		expect(vars['{{language}}']).toBe('en');
 		expect(vars['{{words}}']).toBe('42');
 		expect(vars['{{domain}}']).toBe('example.com');
+	});
+
+	test('derives noteName from a sanitized title', () => {
+		const title = 'A/B: C? #1 [draft]';
+		const vars = buildVariables(makeParams({ title }));
+		expect(vars['{{noteName}}']).toBe(sanitizeFileName(title));
+		expect(vars['{{noteName}}']).not.toContain('/');
 	});
 
 	test('strips text fragment from URL', () => {

@@ -44,6 +44,8 @@ const translations: Record<string, Record<string, string>> = {
 	}
 };
 
+export const chatTranslations: Record<string, Record<string, string>> = translations;
+
 function resolveLocale(): string {
 	try {
 		const raw = (typeof document !== 'undefined' && document.documentElement.lang) || 'en';

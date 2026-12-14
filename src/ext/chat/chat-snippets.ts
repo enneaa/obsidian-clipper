@@ -17,8 +17,8 @@ export interface ChatValidationError {
 }
 
 const snippetRegex = /\{\{\s*chat\.snip:\s*"([\s\S]*?)"\s*\}\}/g;
-const systemRegex = /\{\{\s*chat\.system:\s*"([\s\S]*?)"\s*\}\}/g;
-const contextRegex = /\{\{\s*chat\.context:\s*"([\s\S]*?)"\s*\}\}/g;
+const systemRegex = /\{\{\s*chat\.system:\s*"([\s\S]*?)"\s*\}\}/;
+const contextRegex = /\{\{\s*chat\.context:\s*"([\s\S]*?)"\s*\}\}/;
 
 const chatDefRegex = /\{\{\s*chat\.(?:snip|system|context):\s*"[\s\S]*?"\s*\}\}/g;
 
@@ -31,6 +31,31 @@ export function stripChatSnippets(text: string): string {
 	return text.replace(chatDefRegex, '');
 }
 
+function findDefinitionEnd(text: string, contentStart: number): number {
+	let index = contentStart;
+	while (index < text.length && (text[index] === ' ' || text[index] === '\t')) index++;
+
+	if (text[index] === '"') {
+		index++;
+		let escaped = false;
+		while (index < text.length) {
+			const char = text[index];
+			if (escaped) {
+				escaped = false;
+			} else if (char === '\\') {
+				escaped = true;
+			} else if (char === '"') {
+				index++;
+				break;
+			}
+			index++;
+		}
+	}
+
+	const close = text.indexOf('}}', index);
+	return close === -1 ? -1 : close + 2;
+}
+
 export function validateChatVariables(text: string): ChatValidationError[] {
 	if (!text) return [];
 
@@ -41,15 +66,15 @@ export function validateChatVariables(text: string): ChatValidationError[] {
 		{ regex: contextPatternRegex, name: 'chat.context', type: 'invalid_syntax' },
 	];
 
-	for (const { regex, name, type } of patterns) {
+	for (const { regex, name } of patterns) {
 		regex.lastIndex = 0;
 		let match;
 		while ((match = regex.exec(text)) !== null) {
 			const patternStart = match.index;
-			const remainingText = text.substring(patternStart);
-			const fullMatch = remainingText.match(/\{\{\s*chat\.(?:snip|system|context):\s*(.*?)\}\}/);
+			const contentStart = patternStart + match[0].length;
+			const end = findDefinitionEnd(text, contentStart);
 
-			if (!fullMatch) {
+			if (end === -1) {
 				errors.push({
 					type: 'unclosed_quotes',
 					pattern: name,
@@ -59,7 +84,7 @@ export function validateChatVariables(text: string): ChatValidationError[] {
 				continue;
 			}
 
-			const content = fullMatch[1];
+			const content = text.slice(contentStart, end - 2).trim();
 			if (!content.startsWith('"')) {
 				errors.push({
 					type: 'missing_quotes',
@@ -70,8 +95,7 @@ export function validateChatVariables(text: string): ChatValidationError[] {
 				continue;
 			}
 
-			const quoteMatch = content.match(/^"([\s\S]*?)"$/);
-			if (!quoteMatch) {
+			if (!content.endsWith('"')) {
 				errors.push({
 					type: 'unclosed_quotes',
 					pattern: name,

@@ -34,6 +34,10 @@ describe('template completions adapted from the knap playground', () => {
 	it('still completes filters after a Clipper resolver', () => {
 		expect(labels('{{selector:article|')).toContain('markdown');
 	});
+	it('ignores chat definitions and completes variables after them', () => {
+		expect(labels('{{chat.system: "You are helpful"}}\n{{ ti')).toContain('title');
+		expect(complete('{{chat.system: "You are helpful')).toBeNull();
+	});
 	it('pairs template delimiters and deletes empty pairs', () => {
 		expect(pairTemplateInput('{', 1, 1, '{')).toMatchObject({ insert: '{}}', anchor: 2 });
 		expect(pairTemplateInput('{{}}', 2, 2, '}')).toMatchObject({ insert: '', anchor: 3 });

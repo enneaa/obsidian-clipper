@@ -35,7 +35,7 @@ See the [help wanted](https://github.com/obsidianmd/obsidian-clipper/issues?q=is
 
 In no particular order:
 
-- [ ] Annotate highlights
+- [x] Annotate highlights
 - [ ] Template directory
 - [ ] Sync settings across browsers
 - [x] A separate icon for Web Clipper (1.6.3)

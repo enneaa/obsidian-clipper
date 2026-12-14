@@ -33,6 +33,7 @@ const translations: Record<string, Record<string, string>> = {
 		cloudNoActiveTarget: 'No active cloud target configured',
 		cloudLabelName: 'Name',
 		cloudNameDescription: 'Display name for this cloud target.',
+		cloudLabelPassword: 'Password',
 		cloudLabelToken: 'Token / Password',
 		cloudLabelUrl: 'URL',
 		cloudLabelUsername: 'Username',
@@ -148,6 +149,7 @@ const translations: Record<string, Record<string, string>> = {
 		cloudNoActiveTarget: '未配置活跃的云存储目标',
 		cloudLabelName: '名称',
 		cloudNameDescription: '此云存储目标的显示名称。',
+		cloudLabelPassword: '密码',
 		cloudLabelToken: '令牌 / 密码',
 		cloudLabelUrl: 'URL',
 		cloudLabelUsername: '用户名',
@@ -242,6 +244,8 @@ const translations: Record<string, Record<string, string>> = {
 		cancel: '取消'
 	}
 };
+
+export const cloudTranslations: Record<string, Record<string, string>> = translations;
 
 function resolveLocale(): string {
 	try {

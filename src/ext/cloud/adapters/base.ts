@@ -24,6 +24,15 @@ export async function setSecret(prefix: string, id: string, secret: string): Pro
 }
 
 /**
+ * Update a secret only when a new value was provided.
+ * Empty form fields mean "keep the existing secret".
+ */
+export async function setSecretIfProvided(prefix: string, id: string, secret: string): Promise<void> {
+	if (!secret) return;
+	await setSecret(prefix, id, secret);
+}
+
+/**
  * Remove secret from storage.local
  */
 export async function removeSecret(prefix: string, id: string): Promise<void> {

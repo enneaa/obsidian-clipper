@@ -7,7 +7,7 @@ import { showModal, hideModal } from '../../../utils/modal-utils';
 import { initializeIcons } from '../../../icons/icons';
 import { CloudTarget, CloudTargetType, TickTickRegion } from '../types';
 import { ALL_TARGETS, testCloudConnection } from '../upload';
-import { generateId, setSecret, getSecret } from '../adapters/base';
+import { generateId, setSecretIfProvided, getSecret } from '../adapters/base';
 import { TickTickClient } from '../clients/ticktick-client';
 import { renderCloudTargetList } from './cloud-settings';
 import { t } from '../cloud-i18n';
@@ -710,9 +710,7 @@ async function handleSave(): Promise<void> {
 	try {
 		await adapter.save(config);
 
-		if (secret) {
-			await setSecret(adapter.secretPrefix, config.id, secret);
-		}
+		await setSecretIfProvided(adapter.secretPrefix, config.id, secret);
 	} catch (e) {
 		console.error('Failed to save cloud target:', e);
 		alert(t('cloudSaveFailed'));
@@ -746,9 +744,7 @@ async function handleTest(): Promise<void> {
 		testBtn.disabled = true;
 	}
 
-	if (secret) {
-		await setSecret(adapter.secretPrefix, config.id, secret);
-	}
+	await setSecretIfProvided(adapter.secretPrefix, config.id, secret);
 
 	const success = await testCloudConnection(config);
 
