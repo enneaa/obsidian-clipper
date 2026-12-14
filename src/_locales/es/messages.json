@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Agregar modelo"
 	},
+	"addNote": {
+		"message": "Agregar nota"
+	},
 	"addProperty": {
 		"message": "+ Agregar propiedad"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Editar modelo"
 	},
+	"editNote": {
+		"message": "Editar nota"
+	},
 	"editProvider": {
 		"message": "Editar proveedor"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Incrustado"
+	},
+	"embeddedMode": {
+		"message": "Cerrar el modo integrado"
 	},
 	"enableHighlighterDescription": {
 		"message": "Resalta contenido en páginas web que puedes guardar en Obsidian."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Error al guardar el archivo"
 	},
+	"failedToSaveModel": {
+		"message": "No se pudo guardar el modelo. Inténtalo de nuevo."
+	},
 	"failedToSaveProvider": {
 		"message": "Error al guardar el proveedor. Por favor, intente de nuevo."
+	},
+	"failedToToggleHighlighter": {
+		"message": "No se pudo alternar el resaltador. Inténtalo de nuevo."
+	},
+	"failedToToggleReaderMode": {
+		"message": "No se pudo alternar la vista de lectura. Inténtalo de nuevo."
 	},
 	"feedback": {
 		"message": "Comentarios"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Cargando…"
 	},
+	"migrationExportFailed": {
+		"message": "No se pudo exportar el paquete de migración."
+	},
+	"migrationExportPackage": {
+		"message": "Exportar paquete de migración"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Descarga plantillas, propiedades, lector, intérprete y ajustes generales en un único archivo con versión. Las claves de API de la nube y de IA no se incluyen."
+	},
+	"migrationExportSuccess": {
+		"message": "Paquete de migración exportado."
+	},
+	"migrationFutureVersion": {
+		"message": "Este paquete de migración se creó con una versión más reciente de Web Clipper y no se puede importar."
+	},
+	"migrationImportConfirm": {
+		"message": "Importar paquete"
+	},
+	"migrationImportFailed": {
+		"message": "No se pudo importar el paquete de migración. Tu configuración actual no ha cambiado."
+	},
+	"migrationImportPackage": {
+		"message": "Importar paquete de migración"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Revisa lo que se agregará o se sobrescribirá antes de importar. Las plantillas se agregan como copias nuevas."
+	},
+	"migrationImportSuccess": {
+		"message": "Paquete de migración importado. Recargando los ajustes…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Este archivo no es un paquete de migración válido de Web Clipper."
+	},
+	"migrationPreviewGeneral": {
+		"message": "Los ajustes generales se sobrescribirán."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Los ajustes del intérprete se sobrescribirán."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Plantillas no válidas: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Sin cambios en las propiedades."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "No hay plantillas nuevas."
+	},
+	"migrationPreviewProperties": {
+		"message": "Propiedades"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Agregar: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Sobrescribir: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "Las claves de API no se incluyen. Vuelve a introducir las claves de: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Los ajustes del lector se sobrescribirán."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (renombrado para evitar duplicados)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Ajustes"
+	},
+	"migrationPreviewSummary": {
+		"message": "Exportado $1 · App $2 · Esquema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Plantillas para agregar"
+	},
+	"migrationPreviewTitle": {
+		"message": "Revisar paquete de migración"
+	},
 	"modelName": {
 		"message": "Nombre del modelo"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "No hay plantillas disponibles. Por favor, añade una plantilla en los ajustes."
+	},
+	"noteNameRequired": {
+		"message": "El nombre de la nota es obligatorio."
+	},
+	"notePlaceholder": {
+		"message": "Escribe una nota…"
 	},
 	"noUnusedProperties": {
 		"message": "No se encontraron propiedades sin usar."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Error al copiar el JSON de la plantilla al portapapeles"
+	},
+	"templateDirectory": {
+		"message": "Directorio de plantillas"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Ninguna plantilla coincide con tu búsqueda."
+	},
+	"templateDirectoryInstall": {
+		"message": "Instalar"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Instalada"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "No se pudo instalar la plantilla."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "Se ha instalado «$1»."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Instalar actualización"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Esta plantilla no es válida y no se puede instalar."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Cualquier página"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Clave pública"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Clave pública ECDSA P-256 opcional, en base64 o PEM. Sin ella, los directorios remotos se marcan como no firmados."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Refrescar directorio"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Refrescando…"
+	},
+	"templateDirectorySearch": {
+		"message": "Buscar plantillas"
+	},
+	"templateDirectorySelect": {
+		"message": "Selecciona una plantilla para ver sus detalles."
+	},
+	"templateDirectorySettings": {
+		"message": "Directorio de plantillas"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Explora un directorio de plantillas remoto en lugar del incluido. Deja la URL vacía para usar el directorio integrado. La URL debe usar HTTPS y un host permitido."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Firma"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Sin firmar"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Este directorio no está firmado. Las plantillas solo se comprueban con su suma de comprobación."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Firmado"
+	},
+	"templateDirectorySource": {
+		"message": "Origen"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Directorio integrado"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Directorio en caché"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "No se pudo descargar el directorio. Se muestra la última copia guardada."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "El directorio no es válido. Se muestra el directorio integrado."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "La URL del directorio debe usar HTTPS en un host permitido. Se muestra el directorio integrado."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Este directorio requiere una versión más reciente de Web Clipper. Se muestra el directorio integrado."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "No tienes conexión. Se muestra la última copia guardada."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Directorio remoto"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Se omitieron algunas plantillas porque no superaron la verificación ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Activadores"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Actualización disponible"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "Hay una versión más reciente disponible. Al instalarla se agrega una copia nueva; tu plantilla actual no se sobrescribe."
+	},
+	"templateDirectoryUrl": {
+		"message": "URL del directorio"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Directorio JSON opcional. La lista se almacena en caché y se usa sin conexión. Las entradas se comprueban con su suma de comprobación y, si hay una clave pública, con su firma."
+	},
+	"templateDirectoryVersion": {
+		"message": "Versión"
 	},
 	"templateErrorCount": {
 		"message": "Hay un error en tu plantilla."

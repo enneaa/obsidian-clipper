@@ -24,3 +24,7 @@ assets/shared
 .cursorrules
 .env
 context/
+
+# Playwright
+/test-results/
+/playwright-report/

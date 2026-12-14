@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Добавить модель"
 	},
+	"addNote": {
+		"message": "Добавить заметку"
+	},
 	"addProperty": {
 		"message": "+ Добавить свойство"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Редактировать модель"
 	},
+	"editNote": {
+		"message": "Изменить заметку"
+	},
 	"editProvider": {
 		"message": "Редактировать провайдера"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Встроенный"
+	},
+	"embeddedMode": {
+		"message": "Закрыть встроенный режим"
 	},
 	"enableHighlighterDescription": {
 		"message": "Выделите содержимое веб-страниц, которое хотите сохранить в Obsidian."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Не удалось сохранить файл"
 	},
+	"failedToSaveModel": {
+		"message": "Не удалось сохранить модель. Попробуйте ещё раз."
+	},
 	"failedToSaveProvider": {
 		"message": "Не удалось сохранить провайдера. Пожалуйста, попробуйте снова."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Не удалось переключить маркер. Попробуйте ещё раз."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Не удалось переключить режим чтения. Попробуйте ещё раз."
 	},
 	"feedback": {
 		"message": "Обратная связь"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Загрузка…"
 	},
+	"migrationExportFailed": {
+		"message": "Не удалось экспортировать пакет миграции."
+	},
+	"migrationExportPackage": {
+		"message": "Экспортировать пакет миграции"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Скачайте шаблоны, свойства, настройки чтения, интерпретатора и общие настройки одним файлом с версией. Ключи API для облака и ИИ не включаются."
+	},
+	"migrationExportSuccess": {
+		"message": "Пакет миграции экспортирован."
+	},
+	"migrationFutureVersion": {
+		"message": "Этот пакет миграции создан более новой версией Web Clipper и не может быть импортирован."
+	},
+	"migrationImportConfirm": {
+		"message": "Импортировать пакет"
+	},
+	"migrationImportFailed": {
+		"message": "Не удалось импортировать пакет миграции. Ваша текущая конфигурация не изменена."
+	},
+	"migrationImportPackage": {
+		"message": "Импортировать пакет миграции"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Проверьте, что будет добавлено или перезаписано, перед импортом. Шаблоны добавляются как новые копии."
+	},
+	"migrationImportSuccess": {
+		"message": "Пакет миграции импортирован. Настройки перезагружаются…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Этот файл не является действительным пакетом миграции Web Clipper."
+	},
+	"migrationPreviewGeneral": {
+		"message": "Общие настройки будут перезаписаны."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Настройки интерпретатора будут перезаписаны."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Недопустимые шаблоны: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Нет изменений свойств."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "Нет новых шаблонов."
+	},
+	"migrationPreviewProperties": {
+		"message": "Свойства"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Добавить: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Перезаписать: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "Ключи API не включены. Введите заново ключи для: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Настройки чтения будут перезаписаны."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (переименовано во избежание дубликатов)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Настройки"
+	},
+	"migrationPreviewSummary": {
+		"message": "Экспортировано $1 · Приложение $2 · Схема v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Шаблоны для добавления"
+	},
+	"migrationPreviewTitle": {
+		"message": "Проверить пакет миграции"
+	},
 	"modelName": {
 		"message": "Название модели"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "Нет доступных шаблонов. Пожалуйста, добавьте шаблон в настройках."
+	},
+	"noteNameRequired": {
+		"message": "Укажите название заметки."
+	},
+	"notePlaceholder": {
+		"message": "Напишите заметку…"
 	},
 	"noUnusedProperties": {
 		"message": "Неиспользуемых свойств не найдено."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Не удалось скопировать шаблон JSON в буфер обмена"
+	},
+	"templateDirectory": {
+		"message": "Каталог шаблонов"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Нет шаблонов, соответствующих запросу."
+	},
+	"templateDirectoryInstall": {
+		"message": "Установить"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Установлен"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Не удалось установить шаблон."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "«$1» установлен."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Установить обновление"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Этот шаблон недопустим и не может быть установлен."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Любая страница"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Открытый ключ"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Необязательный открытый ключ ECDSA P-256 в base64 или PEM. Без него удалённые каталоги помечаются как неподписанные."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Обновить каталог"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Обновление…"
+	},
+	"templateDirectorySearch": {
+		"message": "Поиск шаблонов"
+	},
+	"templateDirectorySelect": {
+		"message": "Выберите шаблон, чтобы увидеть подробности."
+	},
+	"templateDirectorySettings": {
+		"message": "Каталог шаблонов"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Просматривайте удалённый каталог шаблонов вместо встроенного. Оставьте URL пустым, чтобы использовать встроенный каталог. URL должен использовать HTTPS и разрешённый хост."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Подпись"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Без подписи"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Этот каталог не подписан. Шаблоны проверяются только по контрольной сумме."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Подписан"
+	},
+	"templateDirectorySource": {
+		"message": "Источник"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Встроенный каталог"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Кэшированный каталог"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "Не удалось скачать каталог. Показана последняя сохранённая копия."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "Каталог недействителен. Показан встроенный каталог."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "URL каталога должен использовать HTTPS на разрешённом хосте. Показан встроенный каталог."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Для этого каталога нужна более новая версия Web Clipper. Показан встроенный каталог."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "Нет подключения к сети. Показана последняя сохранённая копия."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Удалённый каталог"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Некоторые шаблоны пропущены, так как не прошли проверку ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Триггеры"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Доступно обновление"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "Доступна более новая версия. Установка добавит новую копию; текущий шаблон не будет перезаписан."
+	},
+	"templateDirectoryUrl": {
+		"message": "URL каталога"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Необязательный JSON-каталог. Список кэшируется и используется офлайн. Записи проверяются по контрольной сумме, а при наличии открытого ключа — по подписи."
+	},
+	"templateDirectoryVersion": {
+		"message": "Версия"
 	},
 	"templateErrorCount": {
 		"message": "В вашем шаблоне есть ошибка."

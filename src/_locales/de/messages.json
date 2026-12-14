@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Modell hinzufügen"
 	},
+	"addNote": {
+		"message": "Notiz hinzufügen"
+	},
 	"addProperty": {
 		"message": "+ Eigenschaft hinzufügen"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Modell bearbeiten"
 	},
+	"editNote": {
+		"message": "Notiz bearbeiten"
+	},
 	"editProvider": {
 		"message": "Anbieter bearbeiten"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Eingebettet"
+	},
+	"embeddedMode": {
+		"message": "Eingebetteten Modus schließen"
 	},
 	"enableHighlighterDescription": {
 		"message": "Hebe Inhalte auf Webseiten hervor, die Du in Obsidian speichern möchtest."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Datei konnte nicht gespeichert werden"
 	},
+	"failedToSaveModel": {
+		"message": "Modell konnte nicht gespeichert werden. Bitte erneut versuchen."
+	},
 	"failedToSaveProvider": {
 		"message": "Speichern des Anbieters fehlgeschlagen. Bitte versuche es erneut."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Der Marker konnte nicht umgeschaltet werden. Bitte erneut versuchen."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Die Leseansicht konnte nicht umgeschaltet werden. Bitte erneut versuchen."
 	},
 	"feedback": {
 		"message": "Feedback"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Wird geladen…"
 	},
+	"migrationExportFailed": {
+		"message": "Das Migrationspaket konnte nicht exportiert werden."
+	},
+	"migrationExportPackage": {
+		"message": "Migrationspaket exportieren"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Vorlagen, Eigenschaften, Reader, Interpreter und allgemeine Einstellungen als eine versionierte Datei herunterladen. Cloud- und KI-API-Schlüssel sind nicht enthalten."
+	},
+	"migrationExportSuccess": {
+		"message": "Migrationspaket exportiert."
+	},
+	"migrationFutureVersion": {
+		"message": "Dieses Migrationspaket wurde mit einer neueren Version von Web Clipper erstellt und kann nicht importiert werden."
+	},
+	"migrationImportConfirm": {
+		"message": "Paket importieren"
+	},
+	"migrationImportFailed": {
+		"message": "Das Migrationspaket konnte nicht importiert werden. Deine bestehende Konfiguration bleibt unverändert."
+	},
+	"migrationImportPackage": {
+		"message": "Migrationspaket importieren"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Prüfe vor dem Import, was hinzugefügt oder überschrieben wird. Vorlagen werden als neue Kopien hinzugefügt."
+	},
+	"migrationImportSuccess": {
+		"message": "Migrationspaket importiert. Einstellungen werden neu geladen…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Diese Datei ist kein gültiges Web Clipper-Migrationspaket."
+	},
+	"migrationPreviewGeneral": {
+		"message": "Allgemeine Einstellungen werden überschrieben."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Interpreter-Einstellungen werden überschrieben."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Ungültige Vorlagen: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Keine Änderungen an Eigenschaften."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "Keine neuen Vorlagen."
+	},
+	"migrationPreviewProperties": {
+		"message": "Eigenschaften"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Hinzufügen: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Überschreiben: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "API-Schlüssel sind nicht enthalten. Schlüssel erneut eingeben für: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Reader-Einstellungen werden überschrieben."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (umbenannt, um Duplikate zu vermeiden)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Einstellungen"
+	},
+	"migrationPreviewSummary": {
+		"message": "Exportiert $1 · App $2 · Schema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Hinzuzufügende Vorlagen"
+	},
+	"migrationPreviewTitle": {
+		"message": "Migrationspaket prüfen"
+	},
 	"modelName": {
 		"message": "Modellname"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "Keine Vorlagen verfügbar. Bitte füge eine Vorlage in den Einstellungen hinzu."
+	},
+	"noteNameRequired": {
+		"message": "Ein Notizname ist erforderlich."
+	},
+	"notePlaceholder": {
+		"message": "Notiz schreiben…"
 	},
 	"noUnusedProperties": {
 		"message": "Keine unbenutzten Eigenschaften gefunden."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Vorlagen-JSON konnte nicht in Zwischenablage kopiert werden"
+	},
+	"templateDirectory": {
+		"message": "Vorlagenverzeichnis"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Keine Vorlagen entsprechen deiner Suche."
+	},
+	"templateDirectoryInstall": {
+		"message": "Installieren"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Installiert"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Vorlage konnte nicht installiert werden."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "„$1“ installiert."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Update installieren"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Diese Vorlage ist ungültig und kann nicht installiert werden."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Jede Seite"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Öffentlicher Schlüssel"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Optionaler öffentlicher ECDSA-P-256-Schlüssel in Base64 oder PEM. Ohne ihn werden entfernte Verzeichnisse als unsigniert markiert."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Verzeichnis aktualisieren"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Wird aktualisiert…"
+	},
+	"templateDirectorySearch": {
+		"message": "Vorlagen suchen"
+	},
+	"templateDirectorySelect": {
+		"message": "Wähle eine Vorlage, um ihre Details zu sehen."
+	},
+	"templateDirectorySettings": {
+		"message": "Vorlagenverzeichnis"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Ein entferntes Vorlagenverzeichnis statt des mitgelieferten durchsuchen. Lass die URL leer, um das integrierte Verzeichnis zu verwenden. Die URL muss HTTPS und einen erlaubten Host verwenden."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Signatur"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Unsigniert"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Dieses Verzeichnis ist nicht signiert. Vorlagen werden nur anhand ihrer Prüfsumme geprüft."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Signiert"
+	},
+	"templateDirectorySource": {
+		"message": "Quelle"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Integriertes Verzeichnis"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Zwischengespeichertes Verzeichnis"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "Das Verzeichnis konnte nicht heruntergeladen werden. Die zuletzt gespeicherte Kopie wird angezeigt."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "Das Verzeichnis ist ungültig. Das integrierte Verzeichnis wird angezeigt."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "Die Verzeichnis-URL muss HTTPS auf einem erlaubten Host verwenden. Das integrierte Verzeichnis wird angezeigt."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Dieses Verzeichnis erfordert eine neuere Version von Web Clipper. Das integrierte Verzeichnis wird angezeigt."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "Du bist offline. Die zuletzt gespeicherte Kopie wird angezeigt."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Entferntes Verzeichnis"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Einige Vorlagen wurden übersprungen, da sie die Prüfung nicht bestanden haben ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Trigger"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Update verfügbar"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "Eine neuere Version ist verfügbar. Beim Installieren wird eine neue Kopie hinzugefügt; deine aktuelle Vorlage wird nicht überschrieben."
+	},
+	"templateDirectoryUrl": {
+		"message": "Verzeichnis-URL"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Optionales JSON-Verzeichnis. Die Liste wird zwischengespeichert und offline verwendet. Einträge werden anhand ihrer Prüfsumme und, wenn ein öffentlicher Schlüssel gesetzt ist, anhand ihrer Signatur geprüft."
+	},
+	"templateDirectoryVersion": {
+		"message": "Version"
 	},
 	"templateErrorCount": {
 		"message": "In deiner Vorlage ist ein Fehler."

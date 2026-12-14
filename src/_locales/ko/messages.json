@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "모델 추가"
 	},
+	"addNote": {
+		"message": "노트 추가"
+	},
 	"addProperty": {
 		"message": "+ 속성 추가하기"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "모델 편집"
 	},
+	"editNote": {
+		"message": "노트 편집"
+	},
 	"editProvider": {
 		"message": "공급자 편집"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "임베디드"
+	},
+	"embeddedMode": {
+		"message": "임베디드 모드 닫기"
 	},
 	"enableHighlighterDescription": {
 		"message": "하이라이트한 웹페이지 내용을 Obsidian에 저장합니다."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "파일을 저장하지 못했습니다"
 	},
+	"failedToSaveModel": {
+		"message": "모델을 저장하지 못했습니다. 다시 시도하세요."
+	},
 	"failedToSaveProvider": {
 		"message": "제공자 저장에 실패했습니다. 다시 시도해 주세요."
+	},
+	"failedToToggleHighlighter": {
+		"message": "하이라이터를 전환하지 못했습니다. 다시 시도하세요."
+	},
+	"failedToToggleReaderMode": {
+		"message": "읽기 보기를 전환하지 못했습니다. 다시 시도하세요."
 	},
 	"feedback": {
 		"message": "피드백"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "로딩 중…"
 	},
+	"migrationExportFailed": {
+		"message": "마이그레이션 패키지를 내보내지 못했습니다."
+	},
+	"migrationExportPackage": {
+		"message": "마이그레이션 패키지 내보내기"
+	},
+	"migrationExportPackageDescription": {
+		"message": "템플릿, 속성, 리더, 인터프리터, 일반 설정을 하나의 버전 관리 파일로 다운로드합니다. 클라우드 및 AI API 키는 포함되지 않습니다."
+	},
+	"migrationExportSuccess": {
+		"message": "마이그레이션 패키지를 내보냈습니다."
+	},
+	"migrationFutureVersion": {
+		"message": "이 마이그레이션 패키지는 더 새로운 버전의 Web Clipper에서 만들어져 가져올 수 없습니다."
+	},
+	"migrationImportConfirm": {
+		"message": "패키지 가져오기"
+	},
+	"migrationImportFailed": {
+		"message": "마이그레이션 패키지를 가져오지 못했습니다. 기존 구성은 변경되지 않았습니다."
+	},
+	"migrationImportPackage": {
+		"message": "마이그레이션 패키지 가져오기"
+	},
+	"migrationImportPackageDescription": {
+		"message": "가져오기 전에 추가되거나 덮어쓸 항목을 확인하세요. 템플릿은 새 복사본으로 추가됩니다."
+	},
+	"migrationImportSuccess": {
+		"message": "마이그레이션 패키지를 가져왔습니다. 설정을 다시 불러오는 중…"
+	},
+	"migrationInvalidPackage": {
+		"message": "이 파일은 올바른 Web Clipper 마이그레이션 패키지가 아닙니다."
+	},
+	"migrationPreviewGeneral": {
+		"message": "일반 설정을 덮어씁니다."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "인터프리터 설정을 덮어씁니다."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "잘못된 템플릿: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "속성 변경 없음."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "새 템플릿 없음."
+	},
+	"migrationPreviewProperties": {
+		"message": "속성"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "추가: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "덮어쓰기: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "API 키는 포함되지 않습니다. 다음 항목의 키를 다시 입력하세요: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "리더 설정을 덮어씁니다."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (중복을 피하기 위해 이름 변경됨)"
+	},
+	"migrationPreviewSettings": {
+		"message": "설정"
+	},
+	"migrationPreviewSummary": {
+		"message": "내보냄 $1 · 앱 $2 · 스키마 v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "추가할 템플릿"
+	},
+	"migrationPreviewTitle": {
+		"message": "마이그레이션 패키지 확인"
+	},
 	"modelName": {
 		"message": "모델 이름"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "템플릿 없음. 설정에서 템플릿을 추가하세요."
+	},
+	"noteNameRequired": {
+		"message": "노트 이름은 필수입니다."
+	},
+	"notePlaceholder": {
+		"message": "노트를 작성하세요…"
 	},
 	"noUnusedProperties": {
 		"message": "사용하지 않는 속성이 발견되지 않았습니다."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "템플릿 JSON을 클립보드에 복사하는 데 실패했습니다."
+	},
+	"templateDirectory": {
+		"message": "템플릿 디렉터리"
+	},
+	"templateDirectoryEmpty": {
+		"message": "검색과 일치하는 템플릿이 없습니다."
+	},
+	"templateDirectoryInstall": {
+		"message": "설치"
+	},
+	"templateDirectoryInstalled": {
+		"message": "설치됨"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "템플릿을 설치하지 못했습니다."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "“$1”을(를) 설치했습니다."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "업데이트 설치"
+	},
+	"templateDirectoryInvalid": {
+		"message": "이 템플릿은 올바르지 않아 설치할 수 없습니다."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "모든 페이지"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "공개 키"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "선택 사항인 ECDSA P-256 공개 키(base64 또는 PEM). 없으면 원격 디렉터리는 서명되지 않은 것으로 표시됩니다."
+	},
+	"templateDirectoryRefresh": {
+		"message": "디렉터리 새로 고침"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "새로 고치는 중…"
+	},
+	"templateDirectorySearch": {
+		"message": "템플릿 검색"
+	},
+	"templateDirectorySelect": {
+		"message": "템플릿을 선택하면 세부 정보를 볼 수 있습니다."
+	},
+	"templateDirectorySettings": {
+		"message": "템플릿 디렉터리"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "내장 디렉터리 대신 원격 템플릿 디렉터리를 찾아봅니다. URL을 비워 두면 내장 디렉터리를 사용합니다. URL은 HTTPS와 허용된 호스트를 사용해야 합니다."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "서명"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "서명 없음"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "이 디렉터리는 서명되지 않았습니다. 템플릿은 체크섬으로만 검사됩니다."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "서명됨"
+	},
+	"templateDirectorySource": {
+		"message": "출처"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "내장 디렉터리"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "캐시된 디렉터리"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "디렉터리를 다운로드하지 못했습니다. 마지막으로 저장된 복사본을 표시합니다."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "디렉터리가 올바르지 않습니다. 내장 디렉터리를 표시합니다."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "디렉터리 URL은 허용된 호스트의 HTTPS를 사용해야 합니다. 내장 디렉터리를 표시합니다."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "이 디렉터리는 더 새로운 버전의 Web Clipper가 필요합니다. 내장 디렉터리를 표시합니다."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "오프라인 상태입니다. 마지막으로 저장된 복사본을 표시합니다."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "원격 디렉터리"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "검증에 실패하여 일부 템플릿을 건너뛰었습니다($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "트리거"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "업데이트 있음"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "새 버전이 있습니다. 설치하면 새 복사본이 추가되며 현재 템플릿은 덮어쓰지 않습니다."
+	},
+	"templateDirectoryUrl": {
+		"message": "디렉터리 URL"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "선택 사항인 JSON 디렉터리. 목록은 캐시되어 오프라인에서도 사용됩니다. 항목은 체크섬으로 검사되고, 공개 키가 설정된 경우 서명으로도 검사됩니다."
+	},
+	"templateDirectoryVersion": {
+		"message": "버전"
 	},
 	"templateErrorCount": {
 		"message": "템플릿에 오류가 있습니다."

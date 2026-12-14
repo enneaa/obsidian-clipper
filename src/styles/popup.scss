@@ -178,7 +178,7 @@
 
 #more-dropdown {
 	bottom: 100%;
-	right: 0;
+	inset-inline-end: 0;
 	z-index: 1000;
 	margin-bottom: 6px;
 	min-width: 160px;
@@ -208,7 +208,7 @@
 	.menu-btn {
 		background-color: var(--background-primary);
 		position: absolute;
-		right: 0;
+		inset-inline-end: 0;
 		cursor: default;
 		border-start-start-radius: 0;
 		border-start-end-radius: var(--radius-s);

@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "モデルを追加"
 	},
+	"addNote": {
+		"message": "ノートを追加"
+	},
 	"addProperty": {
 		"message": "+ プロパティを追加"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "モデルを編集"
 	},
+	"editNote": {
+		"message": "ノートを編集"
+	},
 	"editProvider": {
 		"message": "\"プロバイダーを編集\""
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "埋め込み"
+	},
+	"embeddedMode": {
+		"message": "埋め込みモードを閉じる"
 	},
 	"enableHighlighterDescription": {
 		"message": "WebページのコンテンツをハイライトしてObsidianに保存できます。"
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "ファイルの保存に失敗しました"
 	},
+	"failedToSaveModel": {
+		"message": "モデルを保存できませんでした。もう一度お試しください。"
+	},
 	"failedToSaveProvider": {
 		"message": "\"プロバイダーの保存に失敗しました。もう一度お試しください。\""
+	},
+	"failedToToggleHighlighter": {
+		"message": "ハイライトを切り替えられませんでした。もう一度お試しください。"
+	},
+	"failedToToggleReaderMode": {
+		"message": "リーダービューを切り替えられませんでした。もう一度お試しください。"
 	},
 	"feedback": {
 		"message": "フィードバック"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "読み込み中…"
 	},
+	"migrationExportFailed": {
+		"message": "移行パッケージをエクスポートできませんでした。"
+	},
+	"migrationExportPackage": {
+		"message": "移行パッケージをエクスポート"
+	},
+	"migrationExportPackageDescription": {
+		"message": "テンプレート、プロパティ、リーダー、インタープリター、一般設定を1つのバージョン付きファイルとしてダウンロードします。クラウドとAIのAPIキーは含まれません。"
+	},
+	"migrationExportSuccess": {
+		"message": "移行パッケージをエクスポートしました。"
+	},
+	"migrationFutureVersion": {
+		"message": "この移行パッケージは新しいバージョンの Web Clipper で作成されたため、インポートできません。"
+	},
+	"migrationImportConfirm": {
+		"message": "パッケージをインポート"
+	},
+	"migrationImportFailed": {
+		"message": "移行パッケージをインポートできませんでした。既存の設定は変更されていません。"
+	},
+	"migrationImportPackage": {
+		"message": "移行パッケージをインポート"
+	},
+	"migrationImportPackageDescription": {
+		"message": "インポートする前に、追加または上書きされる内容を確認してください。テンプレートは新しいコピーとして追加されます。"
+	},
+	"migrationImportSuccess": {
+		"message": "移行パッケージをインポートしました。設定を再読み込みしています…"
+	},
+	"migrationInvalidPackage": {
+		"message": "このファイルは有効な Web Clipper の移行パッケージではありません。"
+	},
+	"migrationPreviewGeneral": {
+		"message": "一般設定は上書きされます。"
+	},
+	"migrationPreviewInterpreter": {
+		"message": "インタープリター設定は上書きされます。"
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "無効なテンプレート: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "プロパティの変更はありません。"
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "新しいテンプレートはありません。"
+	},
+	"migrationPreviewProperties": {
+		"message": "プロパティ"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "追加: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "上書き: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "APIキーは含まれません。次のキーを再入力してください: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "リーダー設定は上書きされます。"
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2（重複を避けるため名前を変更）"
+	},
+	"migrationPreviewSettings": {
+		"message": "設定"
+	},
+	"migrationPreviewSummary": {
+		"message": "エクスポート $1 · アプリ $2 · スキーマ v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "追加するテンプレート"
+	},
+	"migrationPreviewTitle": {
+		"message": "移行パッケージを確認"
+	},
 	"modelName": {
 		"message": "モデル名"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "テンプレートがありません。設定でテンプレートを追加してください。"
+	},
+	"noteNameRequired": {
+		"message": "ノート名は必須です。"
+	},
+	"notePlaceholder": {
+		"message": "ノートを書く…"
 	},
 	"noUnusedProperties": {
 		"message": "未使用のプロパティが見つかりませんでした。"
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "テンプレートのJSONのクリップボードへのコピーに失敗しました"
+	},
+	"templateDirectory": {
+		"message": "テンプレートディレクトリ"
+	},
+	"templateDirectoryEmpty": {
+		"message": "検索に一致するテンプレートはありません。"
+	},
+	"templateDirectoryInstall": {
+		"message": "インストール"
+	},
+	"templateDirectoryInstalled": {
+		"message": "インストール済み"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "テンプレートをインストールできませんでした。"
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "「$1」をインストールしました。"
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "アップデートをインストール"
+	},
+	"templateDirectoryInvalid": {
+		"message": "このテンプレートは無効なため、インストールできません。"
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "すべてのページ"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "公開鍵"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "任意の ECDSA P-256 公開鍵（base64 または PEM）。未設定の場合、リモートディレクトリは未署名として表示されます。"
+	},
+	"templateDirectoryRefresh": {
+		"message": "ディレクトリを更新"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "更新中…"
+	},
+	"templateDirectorySearch": {
+		"message": "テンプレートを検索"
+	},
+	"templateDirectorySelect": {
+		"message": "テンプレートを選択すると詳細が表示されます。"
+	},
+	"templateDirectorySettings": {
+		"message": "テンプレートディレクトリ"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "同梱のディレクトリの代わりに、リモートのテンプレートディレクトリを閲覧します。URL を空にすると組み込みのディレクトリを使用します。URL は HTTPS かつ許可されたホストである必要があります。"
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "署名"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "未署名"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "このディレクトリは署名されていません。テンプレートはチェックサムのみで検証されます。"
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "署名済み"
+	},
+	"templateDirectorySource": {
+		"message": "ソース"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "組み込みディレクトリ"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "キャッシュされたディレクトリ"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "ディレクトリをダウンロードできませんでした。最後に保存されたコピーを表示しています。"
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "ディレクトリが無効です。組み込みディレクトリを表示しています。"
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "ディレクトリの URL は、許可されたホストの HTTPS である必要があります。組み込みディレクトリを表示しています。"
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "このディレクトリには新しいバージョンの Web Clipper が必要です。組み込みディレクトリを表示しています。"
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "オフラインです。最後に保存されたコピーを表示しています。"
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "リモートディレクトリ"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "検証に失敗したため、一部のテンプレートをスキップしました（$1）。",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "トリガー"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "アップデートあり"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "新しいバージョンがあります。インストールすると新しいコピーが追加され、現在のテンプレートは上書きされません。"
+	},
+	"templateDirectoryUrl": {
+		"message": "ディレクトリ URL"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "任意の JSON ディレクトリ。一覧はキャッシュされ、オフラインでも使用できます。各項目はチェックサムで検証され、公開鍵が設定されている場合は署名でも検証されます。"
+	},
+	"templateDirectoryVersion": {
+		"message": "バージョン"
 	},
 	"templateErrorCount": {
 		"message": "テンプレートにエラーがあります。"

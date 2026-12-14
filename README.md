@@ -37,14 +37,28 @@ In no particular order:
 
 - [x] Annotate highlights
 - [x] Template directory — browse and install curated templates from settings (2.0.0)
+- [x] Remote template directories — checksums, optional signatures, and cached offline use (3.0.0)
 - [x] Sync settings across browsers — end-to-end encrypted sync through a Git, WebDAV, or S3 target (2.0.0)
+- [x] Sync conflict handling, conditional writes, and session-unlocked automatic sync (3.0.0)
 - [x] A separate icon for Web Clipper (1.6.3)
 - [x] Template validation (1.1.0)
 - [x] Template logic (if/for)  (1.1.0)
 - [x] Save images locally ([Obsidian 1.8.0](https://obsidian.md/changelog/2024-12-18-desktop-v1.8.0/))
-- [x] Translate UI into more languages — help is welcomed
+- [x] Translate UI into more languages — Japanese, German, French, Spanish, Portuguese (Brazil), Russian, Korean, and Italian are complete (3.0.0)
+- [x] Right-to-left layouts for Arabic, Hebrew, and Persian (3.0.0)
 
 ## Changelog
+
+### 3.0.0
+
+- **Remote template directories.** Point the template directory at an HTTPS URL to browse a directory that is not bundled with the extension. Entries carry a version, checksum, and optional ECDSA P-256 signature; invalid entries are skipped, a directory that requires a newer app version is ignored, and the last copy is cached so the directory keeps working offline. Installed templates and their version are remembered, and a newer version shows an update badge without overwriting what you have.
+- **Conditional sync writes.** Sync records the remote revision — Git blob SHA, WebDAV ETag, or S3 ETag — and writes with that revision as a precondition. If the file changed in the meantime the write is refused instead of overwriting, and Web Clipper re-downloads and merges before asking you to confirm. Targets that cannot refuse a stale write are not used for sync.
+- **Per-item conflict resolution.** Conflicts are shown per section and per item with **Keep this device**, **Keep remote**, and **Merge both**, and the preview updates immediately.
+- **Session-unlocked automatic sync.** The passphrase stays in memory only. While the session is unlocked, sync can run after startup, a few seconds after configuration changes, and on an interval. Locking stops every automatic run and all network access, and automatic runs never decrypt or upload the secret vault.
+- **Audit log and devices.** Every sync attempt is recorded locally with its time, trigger, revision, changed sections, conflict count, and error code — never a secret. Synced devices are listed with a display name, last sync, and revision.
+- **Complete Tier B translations.** Japanese, German, French, Spanish, Portuguese (Brazil), Russian, Korean, and Italian now cover every string, including everything added in 3.0. English and Simplified Chinese stay complete, and other languages fall back to English per string so no raw key is ever shown.
+- **Right-to-left layouts.** Arabic, Hebrew, and Persian mirror the settings page, popup, template directory, sync dialogs, and template editor using logical CSS properties, with URLs, keys, and template source kept left-to-right.
+- **Release quality.** Chromium end-to-end tests load the built extension with Playwright and cover the popup, settings page, template directory, and a WebDAV sync run against a mock server. A Firefox build smoke check and `web-ext lint` guard the Firefox package, and a live cloud-target script verifies conditional writes against a real WebDAV or S3 endpoint when one is configured.
 
 ### 2.0.0
 
@@ -109,6 +123,29 @@ Or run in watch mode during development:
 
 ```
 npm run test:watch
+```
+
+End-to-end tests load the built Chromium extension in Playwright:
+
+```
+npm run build:chrome
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Firefox package has a structural smoke check and Mozilla's linter:
+
+```
+npm run build:firefox
+npm run test:firefox
+npm run lint:firefox
+```
+
+Live cloud targets are checked only when an endpoint is configured; without one the script reports that nothing was executed:
+
+```
+WEBDAV_URL=https://dav.example.com/remote.php/dav/files/user/clipper \
+WEBDAV_USER=user WEBDAV_PASS=secret npm run test:cloud
 ```
 
 ## Third-party libraries

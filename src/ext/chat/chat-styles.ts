@@ -220,7 +220,7 @@ export const chatStyles = `
 .clipper .chat-messages .chat-turn.is-assistant .chat-md-ul,
 .clipper .chat-messages .chat-turn.is-assistant .chat-md-ol {
 	margin: 0.15rem 0;
-	padding-left: 1.1rem;
+	padding-inline-start: 1.1rem;
 }
 
 .clipper .chat-messages .chat-turn.is-assistant .chat-md-ul { list-style: disc; }
@@ -271,7 +271,7 @@ export const chatStyles = `
 .clipper .chat-messages .chat-turn.is-assistant .chat-md-table td {
 	border: 1px solid var(--background-modifier-border);
 	padding: 0.2rem 0.4rem;
-	text-align: left;
+	text-align: start;
 }
 
 .clipper .chat-messages .chat-turn.is-assistant .chat-md-table th {

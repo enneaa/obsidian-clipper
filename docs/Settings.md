@@ -23,6 +23,8 @@ The activity chart summarizes how often you have clipped and read pages.
 
 Choose the display language for the extension interface, or use the system default.
 
+Arabic, Hebrew, and Persian switch the whole interface to a right-to-left layout: settings, the popup, the template directory, sync dialogs, and the template editor mirror their controls while template source, URLs, and keys stay left-to-right. English and Simplified Chinese are complete; Japanese, German, French, Spanish, Portuguese (Brazil), Russian, Korean, and Italian are maintained and kept complete with every release. Any other language falls back to English per string, so a missing translation never shows a raw translation key.
+
 ### Vaults
 
 By default, clipped notes are saved to the currently open vault in Obsidian. Add vault names here to make them available in the vault picker. Vault names must exactly match the name of the Obsidian vault, not its path. Press <kbd>Enter</kbd> to add a vault.
@@ -53,6 +55,7 @@ Hotkeys let you open Web Clipper, start a quick clip, or toggle the highlighter 
 
 - **Directory URL** — optional JSON directory used by [[Templates#Browse the template directory|Template directory]]. Leave it empty to use the directory bundled with the extension. The URL must use HTTPS on an allowed host. The directory is cached, so it keeps working offline, and refreshes use an ETag to avoid re-downloading an unchanged file.
 - **Public key** — optional ECDSA P-256 public key in base64 or PEM. When set, every entry must carry a valid signature or it is skipped. When empty, remote entries are marked **Unsigned** in the directory.
+- **Verification** — entries are always checked against their checksum. Invalid entries are skipped and reported, and a directory that declares a minimum app version newer than this build is ignored in favour of the built-in directory. Refreshes never overwrite an installed template: a newer version only shows an **Update available** badge.
 
 ## Reader
 

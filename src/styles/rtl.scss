@@ -1,7 +1,16 @@
+// Right-to-left layout.
+//
+// Component styles use logical properties (margin-inline-*, inset-inline-*,
+// text-align: start/end, border-start-*/border-end-*), so spacing, alignment,
+// and overflow follow the document direction on their own. This file only holds
+// what cannot be expressed logically: mirrored affordances, dropdown
+// backgrounds, and fields that must stay left-to-right.
+
 .mod-rtl {
 	--dropdown-background-position: left .25rem top 50%, 0 0;
 	--dropdown-padding: 0 0.5rem 0 1.75rem;
 
+	// Icons are mirrored unless they are direction-neutral.
 	svg.lucide-icon:not(
 		.lucide-help-circle,
 		.lucide-check,
@@ -10,17 +19,27 @@
 			transform: scale(-1, 1);
 	}
 
-	.action-buttons .menu-btn {
-		left: 0;
-		right: auto;
-	}
-
+	// Toggles, check marks, and the search icon move to the trailing edge.
 	.search-input-container:before,
 	.checkbox-container {
 		transform: scale(-1, 1);
 	}
+
+	// Typed values keep their own direction inside inputs.
 	input,
 	textarea {
 		unicode-bidi: plaintext;
+	}
+
+	// URLs, keys, and template source stay left-to-right.
+	#template-directory-url,
+	#template-directory-public-key,
+	.knap-editor {
+		direction: ltr;
+	}
+
+	// The more menu is anchored to the trailing edge of the action buttons.
+	#more-dropdown {
+		inset-inline-end: 0;
 	}
 }

@@ -23,6 +23,10 @@ const SRC_DIR = path.join(ROOT_DIR, 'src');
 // locales that must be complete. Other locales fall back to English at runtime.
 const REQUIRED_COMPLETE_LOCALES = ['en', 'zh_CN'];
 
+// Tier B locales are maintained translations: they must cover every English key.
+// Tier C locales are community translations: missing keys fall back to English.
+const TIER_B_LOCALES = ['de', 'es', 'fr', 'it', 'ja', 'ko', 'pt_BR', 'ru'];
+
 function readMessages(locale: string): Messages {
 	const file = path.join(LOCALES_DIR, locale, 'messages.json');
 	return JSON.parse(fs.readFileSync(file, 'utf-8'));
@@ -153,15 +157,30 @@ async function checkUnusedStrings(): Promise<void> {
 		}
 	}
 
-	// 5. Other locales may fall back to English; report coverage only.
+	// 5. Tier B locales must be complete; other locales may fall back to English.
+	// Every key used in source exists in en (checked above), so a locale that is
+	// missing a key renders the English text, never the bare key name.
 	const otherLocales = fs.readdirSync(LOCALES_DIR, { withFileTypes: true })
 		.filter(entry => entry.isDirectory() && !REQUIRED_COMPLETE_LOCALES.includes(entry.name))
 		.map(entry => entry.name)
 		.sort();
 	for (const locale of otherLocales) {
 		const messages = readMessages(locale);
-		const { missing } = diffKeys(sourceMessages, messages);
-		warnings.push(`${locale}: ${missing.length} key(s) fall back to English`);
+		const { missing, extra } = diffKeys(sourceMessages, messages);
+		const empty = Object.keys(messages).filter(key => !String(messages[key].message ?? '').trim());
+		if (empty.length > 0) {
+			errors.push(`Empty messages in ${locale}: ${empty.join(', ')}`);
+		}
+		if (TIER_B_LOCALES.includes(locale)) {
+			if (missing.length > 0) {
+				errors.push(`Missing keys in Tier B locale ${locale}/messages.json:\n${missing.map(key => `  - ${key}`).join('\n')}`);
+			}
+			if (extra.length > 0) {
+				warnings.push(`Keys in ${locale}/messages.json that are not in en:\n${extra.map(key => `  - ${key}`).join('\n')}`);
+			}
+		} else {
+			warnings.push(`${locale}: ${missing.length} key(s) fall back to English`);
+		}
 	}
 
 	// 6. Cloud and chat modules keep their own tables; both locales must be complete.
@@ -184,6 +203,8 @@ async function checkUnusedStrings(): Promise<void> {
 	console.log(`Keys used in source: ${usedKeys.size}`);
 	console.log(`Unused strings: ${unusedKeys.length}`);
 	console.log(`Coverage: ${(((totalStrings - unusedKeys.length) / totalStrings) * 100).toFixed(1)}%`);
+	console.log(`Tier B locales (must be complete): ${TIER_B_LOCALES.join(', ')}`);
+	console.log('Tier C locales fall back to English; every used key exists in en, so no bare key is rendered.');
 
 	if (warnings.length > 0) {
 		console.log('\nWarnings:');

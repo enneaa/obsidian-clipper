@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Adicionar modelo"
 	},
+	"addNote": {
+		"message": "Adicionar nota"
+	},
 	"addProperty": {
 		"message": "+ Adicionar propriedade"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Editar modelo"
 	},
+	"editNote": {
+		"message": "Editar nota"
+	},
 	"editProvider": {
 		"message": "Editar provedor"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Embutido"
+	},
+	"embeddedMode": {
+		"message": "Fechar modo incorporado"
 	},
 	"enableHighlighterDescription": {
 		"message": "Demarque o conteúdo de páginas da internet para que possa salvar no Obsidian."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Falha ao salvar o arquivo"
 	},
+	"failedToSaveModel": {
+		"message": "Não foi possível salvar o modelo. Tente novamente."
+	},
 	"failedToSaveProvider": {
 		"message": "Falha ao salvar o provedor. Por favor, tente novamente."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Não foi possível alternar o marcador. Tente novamente."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Não foi possível alternar a visualização de leitura. Tente novamente."
 	},
 	"feedback": {
 		"message": "Comentários"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Carregando…"
 	},
+	"migrationExportFailed": {
+		"message": "Não foi possível exportar o pacote de migração."
+	},
+	"migrationExportPackage": {
+		"message": "Exportar pacote de migração"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Baixe modelos, propriedades, leitor, interpretador e configurações gerais em um único arquivo versionado. As chaves de API da nuvem e de IA não são incluídas."
+	},
+	"migrationExportSuccess": {
+		"message": "Pacote de migração exportado."
+	},
+	"migrationFutureVersion": {
+		"message": "Este pacote de migração foi criado por uma versão mais recente do Web Clipper e não pode ser importado."
+	},
+	"migrationImportConfirm": {
+		"message": "Importar pacote"
+	},
+	"migrationImportFailed": {
+		"message": "Não foi possível importar o pacote de migração. Sua configuração atual não foi alterada."
+	},
+	"migrationImportPackage": {
+		"message": "Importar pacote de migração"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Revise o que será adicionado ou substituído antes de importar. Os modelos são adicionados como novas cópias."
+	},
+	"migrationImportSuccess": {
+		"message": "Pacote de migração importado. Recarregando as configurações…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Este arquivo não é um pacote de migração válido do Web Clipper."
+	},
+	"migrationPreviewGeneral": {
+		"message": "As configurações gerais serão substituídas."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "As configurações do interpretador serão substituídas."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Modelos inválidos: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Nenhuma alteração de propriedade."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "Nenhum modelo novo."
+	},
+	"migrationPreviewProperties": {
+		"message": "Propriedades"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Adicionar: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Substituir: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "As chaves de API não são incluídas. Insira novamente as chaves de: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "As configurações do leitor serão substituídas."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (renomeado para evitar duplicatas)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Configurações"
+	},
+	"migrationPreviewSummary": {
+		"message": "Exportado $1 · App $2 · Esquema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Modelos a adicionar"
+	},
+	"migrationPreviewTitle": {
+		"message": "Revisar pacote de migração"
+	},
 	"modelName": {
 		"message": "Nome do modelo"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "Nenhum modelo disponível. Por favor, adicione um modelo nas configurações."
+	},
+	"noteNameRequired": {
+		"message": "O nome da nota é obrigatório."
+	},
+	"notePlaceholder": {
+		"message": "Escreva uma nota…"
 	},
 	"noUnusedProperties": {
 		"message": "Nenhuma propriedade não utilizada encontrada."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Falha ao copiar o modelo JSON para a área de transferência"
+	},
+	"templateDirectory": {
+		"message": "Diretório de modelos"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Nenhum modelo corresponde à sua pesquisa."
+	},
+	"templateDirectoryInstall": {
+		"message": "Instalar"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Instalado"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Não foi possível instalar o modelo."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "“$1” instalado."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Instalar atualização"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Este modelo é inválido e não pode ser instalado."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Qualquer página"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Chave pública"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Chave pública ECDSA P-256 opcional, em base64 ou PEM. Sem ela, os diretórios remotos são marcados como não assinados."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Atualizar diretório"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Atualizando…"
+	},
+	"templateDirectorySearch": {
+		"message": "Pesquisar modelos"
+	},
+	"templateDirectorySelect": {
+		"message": "Selecione um modelo para ver os detalhes."
+	},
+	"templateDirectorySettings": {
+		"message": "Diretório de modelos"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Navegue por um diretório de modelos remoto em vez do incluído. Deixe a URL vazia para usar o diretório integrado. A URL precisa usar HTTPS em um host permitido."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Assinatura"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Não assinado"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Este diretório não está assinado. Os modelos são verificados apenas pelo checksum."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Assinado"
+	},
+	"templateDirectorySource": {
+		"message": "Origem"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Diretório integrado"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Diretório em cache"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "Não foi possível baixar o diretório. Exibindo a última cópia salva."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "O diretório não é válido. Exibindo o diretório integrado."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "A URL do diretório precisa usar HTTPS em um host permitido. Exibindo o diretório integrado."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Este diretório exige uma versão mais recente do Web Clipper. Exibindo o diretório integrado."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "Você está offline. Exibindo a última cópia salva."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Diretório remoto"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Alguns modelos foram ignorados porque falharam na verificação ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Acionadores"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Atualização disponível"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "Há uma versão mais recente disponível. Instalar adiciona uma nova cópia; seu modelo atual não é substituído."
+	},
+	"templateDirectoryUrl": {
+		"message": "URL do diretório"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Diretório JSON opcional. A lista é armazenada em cache e usada offline. As entradas são verificadas pelo checksum e, quando uma chave pública está definida, pela assinatura."
+	},
+	"templateDirectoryVersion": {
+		"message": "Versão"
 	},
 	"templateErrorCount": {
 		"message": "Há um erro no seu modelo."

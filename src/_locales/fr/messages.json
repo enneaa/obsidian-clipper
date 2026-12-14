@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Ajouter un modèle de langage"
 	},
+	"addNote": {
+		"message": "Ajouter une note"
+	},
 	"addProperty": {
 		"message": "+ Ajouter une propriété"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Modifier le modèle de langage"
 	},
+	"editNote": {
+		"message": "Modifier la note"
+	},
 	"editProvider": {
 		"message": "Modifier le fournisseur"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Intégré"
+	},
+	"embeddedMode": {
+		"message": "Fermer le mode intégré"
 	},
 	"enableHighlighterDescription": {
 		"message": "Surlignez du contenu sur les pages web que vous pouvez enrengistrer dans Obsidian."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Échec de l'enregistrement du fichier"
 	},
+	"failedToSaveModel": {
+		"message": "Impossible d’enregistrer le modèle. Veuillez réessayer."
+	},
 	"failedToSaveProvider": {
 		"message": "Échec de l'enregistrement du fournisseur. Veuillez réessayer."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Impossible d’activer ou de désactiver le surligneur. Veuillez réessayer."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Impossible d’activer ou de désactiver la vue lecture. Veuillez réessayer."
 	},
 	"feedback": {
 		"message": "Retour d'information"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Chargement…"
 	},
+	"migrationExportFailed": {
+		"message": "Impossible d’exporter le paquet de migration."
+	},
+	"migrationExportPackage": {
+		"message": "Exporter le paquet de migration"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Téléchargez les modèles, propriétés, paramètres de lecture, d’interpréteur et généraux dans un seul fichier versionné. Les clés d’API Cloud et IA ne sont pas incluses."
+	},
+	"migrationExportSuccess": {
+		"message": "Paquet de migration exporté."
+	},
+	"migrationFutureVersion": {
+		"message": "Ce paquet de migration a été créé par une version plus récente de Web Clipper et ne peut pas être importé."
+	},
+	"migrationImportConfirm": {
+		"message": "Importer le paquet"
+	},
+	"migrationImportFailed": {
+		"message": "Impossible d’importer le paquet de migration. Votre configuration existante est inchangée."
+	},
+	"migrationImportPackage": {
+		"message": "Importer un paquet de migration"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Vérifiez ce qui sera ajouté ou remplacé avant l’import. Les modèles sont ajoutés en tant que nouvelles copies."
+	},
+	"migrationImportSuccess": {
+		"message": "Paquet de migration importé. Rechargement des paramètres…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Ce fichier n’est pas un paquet de migration Web Clipper valide."
+	},
+	"migrationPreviewGeneral": {
+		"message": "Les paramètres généraux seront remplacés."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Les paramètres de l’interpréteur seront remplacés."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Modèles invalides : $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Aucune modification de propriété."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "Aucun nouveau modèle."
+	},
+	"migrationPreviewProperties": {
+		"message": "Propriétés"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Ajouter : $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Remplacer : $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "Les clés d’API ne sont pas incluses. Saisissez à nouveau les clés pour : $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Les paramètres de lecture seront remplacés."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (renommé pour éviter les doublons)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Paramètres"
+	},
+	"migrationPreviewSummary": {
+		"message": "Exporté $1 · App $2 · Schéma v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Modèles à ajouter"
+	},
+	"migrationPreviewTitle": {
+		"message": "Vérifier le paquet de migration"
+	},
 	"modelName": {
 		"message": "Nom du modèle de langage"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "Aucun modèle disponible. Veuillez ajouter un modèle dans les paramètres."
+	},
+	"noteNameRequired": {
+		"message": "Le nom de la note est obligatoire."
+	},
+	"notePlaceholder": {
+		"message": "Écrire une note…"
 	},
 	"noUnusedProperties": {
 		"message": "Aucune propriété inutilisée trouvée."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Échec de la copie du modèle dans le presse-papiers"
+	},
+	"templateDirectory": {
+		"message": "Répertoire de modèles"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Aucun modèle ne correspond à votre recherche."
+	},
+	"templateDirectoryInstall": {
+		"message": "Installer"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Installé"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Impossible d’installer le modèle."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "« $1 » installé."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Installer la mise à jour"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Ce modèle est invalide et ne peut pas être installé."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Toutes les pages"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Clé publique"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Clé publique ECDSA P-256 facultative, en base64 ou PEM. Sans elle, les répertoires distants sont marqués comme non signés."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Actualiser le répertoire"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Actualisation…"
+	},
+	"templateDirectorySearch": {
+		"message": "Rechercher des modèles"
+	},
+	"templateDirectorySelect": {
+		"message": "Sélectionnez un modèle pour voir ses détails."
+	},
+	"templateDirectorySettings": {
+		"message": "Répertoire de modèles"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Parcourez un répertoire de modèles distant au lieu de celui fourni. Laissez l’URL vide pour utiliser le répertoire intégré. L’URL doit utiliser HTTPS et un hôte autorisé."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Signature"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Non signé"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Ce répertoire n’est pas signé. Les modèles sont uniquement vérifiés par leur somme de contrôle."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Signé"
+	},
+	"templateDirectorySource": {
+		"message": "Source"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Répertoire intégré"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Répertoire mis en cache"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "Le répertoire n’a pas pu être téléchargé. Affichage de la dernière copie enregistrée."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "Le répertoire n’est pas valide. Affichage du répertoire intégré."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "L’URL du répertoire doit utiliser HTTPS sur un hôte autorisé. Affichage du répertoire intégré."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Ce répertoire nécessite une version plus récente de Web Clipper. Affichage du répertoire intégré."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "Vous êtes hors ligne. Affichage de la dernière copie enregistrée."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Répertoire distant"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Certains modèles ont été ignorés car ils ont échoué à la vérification ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Déclencheurs"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Mise à jour disponible"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "Une version plus récente est disponible. L’installation ajoute une nouvelle copie ; votre modèle actuel n’est pas remplacé."
+	},
+	"templateDirectoryUrl": {
+		"message": "URL du répertoire"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Répertoire JSON facultatif. La liste est mise en cache et utilisée hors ligne. Les entrées sont vérifiées par leur somme de contrôle et, lorsqu’une clé publique est définie, par leur signature."
+	},
+	"templateDirectoryVersion": {
+		"message": "Version"
 	},
 	"templateErrorCount": {
 		"message": "Il y a une erreur dans votre modèle."

@@ -8,6 +8,9 @@
 	"addModelTitle": {
 		"message": "Aggiungi modello"
 	},
+	"addNote": {
+		"message": "Aggiungi nota"
+	},
 	"addProperty": {
 		"message": "+ Aggiungi proprietà"
 	},
@@ -215,6 +218,9 @@
 	"editModel": {
 		"message": "Modifica modello"
 	},
+	"editNote": {
+		"message": "Modifica nota"
+	},
 	"editProvider": {
 		"message": "Modifica fornitore"
 	},
@@ -223,6 +229,9 @@
 	},
 	"embedded": {
 		"message": "Incorporato"
+	},
+	"embeddedMode": {
+		"message": "Chiudi modalità integrata"
 	},
 	"enableHighlighterDescription": {
 		"message": "Evidenzia il contenuto sulle pagine web che puoi salvare in Obsidian."
@@ -330,8 +339,17 @@
 	"failedToSaveFile": {
 		"message": "Impossibile salvare il file"
 	},
+	"failedToSaveModel": {
+		"message": "Impossibile salvare il modello. Riprova."
+	},
 	"failedToSaveProvider": {
 		"message": "Impossibile salvare il fornitore. Per favore, riprova."
+	},
+	"failedToToggleHighlighter": {
+		"message": "Impossibile attivare l’evidenziatore. Riprova."
+	},
+	"failedToToggleReaderMode": {
+		"message": "Impossibile attivare la vista di lettura. Riprova."
 	},
 	"feedback": {
 		"message": "Feedback"
@@ -489,6 +507,84 @@
 	"loading": {
 		"message": "Caricamento…"
 	},
+	"migrationExportFailed": {
+		"message": "Impossibile esportare il pacchetto di migrazione."
+	},
+	"migrationExportPackage": {
+		"message": "Esporta pacchetto di migrazione"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Scarica modelli, proprietà, lettore, interprete e impostazioni generali in un unico file con versione. Le chiavi API di cloud e IA non sono incluse."
+	},
+	"migrationExportSuccess": {
+		"message": "Pacchetto di migrazione esportato."
+	},
+	"migrationFutureVersion": {
+		"message": "Questo pacchetto di migrazione è stato creato da una versione più recente di Web Clipper e non può essere importato."
+	},
+	"migrationImportConfirm": {
+		"message": "Importa pacchetto"
+	},
+	"migrationImportFailed": {
+		"message": "Impossibile importare il pacchetto di migrazione. La configurazione esistente non è stata modificata."
+	},
+	"migrationImportPackage": {
+		"message": "Importa pacchetto di migrazione"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Controlla cosa verrà aggiunto o sovrascritto prima di importare. I modelli vengono aggiunti come nuove copie."
+	},
+	"migrationImportSuccess": {
+		"message": "Pacchetto di migrazione importato. Ricaricamento delle impostazioni…"
+	},
+	"migrationInvalidPackage": {
+		"message": "Questo file non è un pacchetto di migrazione Web Clipper valido."
+	},
+	"migrationPreviewGeneral": {
+		"message": "Le impostazioni generali verranno sovrascritte."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Le impostazioni dell’interprete verranno sovrascritte."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Modelli non validi: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "Nessuna modifica alle proprietà."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "Nessun nuovo modello."
+	},
+	"migrationPreviewProperties": {
+		"message": "Proprietà"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Aggiungi: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Sovrascrivi: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "Le chiavi API non sono incluse. Reinserisci le chiavi per: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Le impostazioni del lettore verranno sovrascritte."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (rinominato per evitare duplicati)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Impostazioni"
+	},
+	"migrationPreviewSummary": {
+		"message": "Esportato $1 · App $2 · Schema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Modelli da aggiungere"
+	},
+	"migrationPreviewTitle": {
+		"message": "Controlla pacchetto di migrazione"
+	},
 	"modelName": {
 		"message": "Nome del modello"
 	},
@@ -527,6 +623,12 @@
 	},
 	"noTemplates": {
 		"message": "Nessun modello disponibile. Per favore, aggiungi un modello nelle impostazioni."
+	},
+	"noteNameRequired": {
+		"message": "Il nome della nota è obbligatorio."
+	},
+	"notePlaceholder": {
+		"message": "Scrivi una nota…"
 	},
 	"noUnusedProperties": {
 		"message": "Nessuna proprietà inutilizzata trovata."
@@ -1018,6 +1120,122 @@
 	},
 	"templateCopyError": {
 		"message": "Impossibile copiare il modello JSON negli appunti"
+	},
+	"templateDirectory": {
+		"message": "Directory dei modelli"
+	},
+	"templateDirectoryEmpty": {
+		"message": "Nessun modello corrisponde alla ricerca."
+	},
+	"templateDirectoryInstall": {
+		"message": "Installa"
+	},
+	"templateDirectoryInstalled": {
+		"message": "Installato"
+	},
+	"templateDirectoryInstallFailed": {
+		"message": "Impossibile installare il modello."
+	},
+	"templateDirectoryInstallSuccess": {
+		"message": "«$1» installato."
+	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Installa aggiornamento"
+	},
+	"templateDirectoryInvalid": {
+		"message": "Questo modello non è valido e non può essere installato."
+	},
+	"templateDirectoryNoTriggers": {
+		"message": "Qualsiasi pagina"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Chiave pubblica"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Chiave pubblica ECDSA P-256 facoltativa, in base64 o PEM. Senza di essa, le directory remote sono contrassegnate come non firmate."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Aggiorna directory"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Aggiornamento…"
+	},
+	"templateDirectorySearch": {
+		"message": "Cerca modelli"
+	},
+	"templateDirectorySelect": {
+		"message": "Seleziona un modello per vederne i dettagli."
+	},
+	"templateDirectorySettings": {
+		"message": "Directory dei modelli"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Sfoglia una directory di modelli remota invece di quella inclusa. Lascia vuoto l’URL per usare la directory integrata. L’URL deve usare HTTPS e un host consentito."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Firma"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Non firmato"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "Questa directory non è firmata. I modelli vengono verificati solo tramite checksum."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Firmato"
+	},
+	"templateDirectorySource": {
+		"message": "Origine"
+	},
+	"templateDirectoryStatusBundled": {
+		"message": "Directory integrata"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Directory memorizzata nella cache"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "Impossibile scaricare la directory. Viene mostrata l’ultima copia salvata."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "La directory non è valida. Viene mostrata la directory integrata."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "L’URL della directory deve usare HTTPS su un host consentito. Viene mostrata la directory integrata."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "Questa directory richiede una versione più recente di Web Clipper. Viene mostrata la directory integrata."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "Sei offline. Viene mostrata l’ultima copia salvata."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Directory remota"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Alcuni modelli sono stati saltati perché non hanno superato la verifica ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
+	"templateDirectoryTriggers": {
+		"message": "Trigger"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Aggiornamento disponibile"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "È disponibile una versione più recente. L’installazione aggiunge una nuova copia; il modello attuale non viene sovrascritto."
+	},
+	"templateDirectoryUrl": {
+		"message": "URL directory"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Directory JSON facoltativa. L’elenco viene memorizzato nella cache e usato offline. Le voci vengono verificate tramite checksum e, se è impostata una chiave pubblica, tramite firma."
+	},
+	"templateDirectoryVersion": {
+		"message": "Versione"
 	},
 	"templateErrorCount": {
 		"message": "C'è un errore nel tuo modello."
