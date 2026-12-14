@@ -71,7 +71,30 @@ export const syncSettingsSectionTemplate = `
 			The passphrase is never stored or sent to the cloud. If you lose it, the synced file cannot be recovered.
 		</div>
 		<div class="sync-note is-muted" data-i18n="syncOnlyFileTargets">
-			Only Git, WebDAV, and S3 targets are supported. Cloud and Chat credentials are not synced.
+			Only Git, WebDAV, and S3 targets can transport sync. The target used for sync is never added to the secret vault.
+		</div>
+		<div class="sync-vault">
+			<h3 data-i18n="syncVaultHeading">Secret vault</h3>
+			<div class="setting-item mod-horizontal mod-toggle">
+				<div class="setting-item-info">
+					<label for="sync-vault-enabled" data-i18n="syncVaultEnable">Enable secret vault</label>
+					<div class="setting-item-description" data-i18n="syncVaultEnableDescription">
+						Optionally encrypt selected provider API keys and cloud target credentials into the sync file. Every item is off by default.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<div class="checkbox-container">
+						<input type="checkbox" id="sync-vault-enabled" />
+					</div>
+				</div>
+			</div>
+			<div class="sync-note is-warning" data-i18n="syncVaultWarning">
+				The vault uses a separate key derived from the sync passphrase. If you lose the passphrase, the vault cannot be recovered. Only enable secrets you are comfortable storing in the sync target.
+			</div>
+			<div id="sync-vault-list" class="sync-vault-list"></div>
+			<div id="sync-vault-empty" class="sync-vault-empty" data-i18n="syncVaultEmpty">
+				No provider or cloud target credentials are available.
+			</div>
 		</div>
 		<div id="sync-action-status" class="sync-action-status" role="status"></div>
 	</form>

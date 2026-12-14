@@ -27,12 +27,21 @@ export interface SyncSectionPreview {
 	conflicts: string[];
 }
 
+export interface SyncVaultPreview {
+	enabled: boolean;
+	/** Secret keys that will be present in the uploaded vault. */
+	items: string[];
+	/** Secret keys removed because they were revoked. */
+	removed: string[];
+}
+
 export interface SyncPreview {
 	revision: number;
 	remoteExists: boolean;
 	updatedAt: string;
 	sections: SyncSectionPreview[];
 	tombstones: SyncTombstones;
+	vault?: SyncVaultPreview;
 	hasChanges: boolean;
 }
 
@@ -70,9 +79,11 @@ function union(left: string[] = [], right: string[] = []): string[] {
 }
 
 export function mergeTombstones(local: SyncTombstones, remote?: SyncTombstones): SyncTombstones {
+	const vault = union(local.vault, remote?.vault);
 	return {
 		templates: union(local.templates, remote?.templates),
 		properties: union(local.properties, remote?.properties),
+		...(vault.length > 0 ? { vault } : {}),
 	};
 }
 
@@ -296,6 +307,7 @@ export function computeLocalTombstones(
 	const baselinePropertyNames = (baseline?.data.properties || []).map(property => property.name);
 	const localPropertyNames = new Set((local.data.properties || []).map(property => property.name));
 
+	const previousVaultTombstones = union(previous.vault);
 	return {
 		templates: union(
 			previous.templates,
@@ -305,5 +317,6 @@ export function computeLocalTombstones(
 			previous.properties,
 			baselinePropertyNames.filter(name => !localPropertyNames.has(name))
 		),
+		...(previousVaultTombstones.length > 0 ? { vault: previousVaultTombstones } : {}),
 	};
 }

@@ -6,6 +6,7 @@
  */
 
 export const SYNC_ENVELOPE_FORMAT = 'obsidian-web-clipper-sync';
+export const VAULT_ENVELOPE_FORMAT = 'obsidian-web-clipper-vault';
 export const SYNC_ENVELOPE_VERSION = 1;
 export const SYNC_PBKDF2_ITERATIONS = 250_000;
 const PBKDF2_HASH = 'SHA-256';
@@ -38,6 +39,16 @@ export interface SyncEnvelope {
 	iv: string;
 	ciphertext: string;
 }
+
+/**
+ * Vault envelopes use the same primitives but a distinct format and a fresh
+ * salt, so the derived key is independent from the outer sync envelope key.
+ */
+export interface VaultEnvelope extends Omit<SyncEnvelope, 'format'> {
+	format: typeof VAULT_ENVELOPE_FORMAT;
+}
+
+type EnvelopeFormat = typeof SYNC_ENVELOPE_FORMAT | typeof VAULT_ENVELOPE_FORMAT;
 
 function getCrypto(): Crypto {
 	const value = (globalThis as { crypto?: Crypto }).crypto;
@@ -83,6 +94,25 @@ export async function encryptSyncPayload(
 	passphrase: string,
 	iterations: number = SYNC_PBKDF2_ITERATIONS
 ): Promise<SyncEnvelope> {
+	const envelope = await encryptPayload(plaintext, passphrase, SYNC_ENVELOPE_FORMAT, iterations);
+	return envelope as SyncEnvelope;
+}
+
+export async function encryptVaultPayload(
+	plaintext: string,
+	passphrase: string,
+	iterations: number = SYNC_PBKDF2_ITERATIONS
+): Promise<VaultEnvelope> {
+	const envelope = await encryptPayload(plaintext, passphrase, VAULT_ENVELOPE_FORMAT, iterations);
+	return envelope as VaultEnvelope;
+}
+
+async function encryptPayload(
+	plaintext: string,
+	passphrase: string,
+	format: EnvelopeFormat,
+	iterations: number
+): Promise<SyncEnvelope | VaultEnvelope> {
 	if (!passphrase) throw new SyncCryptoError('invalid_passphrase');
 	const crypto = getCrypto();
 
@@ -96,7 +126,7 @@ export async function encryptSyncPayload(
 	);
 
 	return {
-		format: SYNC_ENVELOPE_FORMAT,
+		format,
 		version: SYNC_ENVELOPE_VERSION,
 		algorithm: 'AES-GCM',
 		kdf: 'PBKDF2',
@@ -109,12 +139,16 @@ export async function encryptSyncPayload(
 }
 
 export function parseSyncEnvelope(raw: unknown): SyncEnvelope {
+	return parseEnvelope(raw, SYNC_ENVELOPE_FORMAT) as SyncEnvelope;
+}
+
+function parseEnvelope(raw: unknown, expectedFormat: EnvelopeFormat): SyncEnvelope | VaultEnvelope {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
 		throw new SyncCryptoError('invalid_envelope');
 	}
 	const record = raw as Record<string, unknown>;
 
-	if (record.format !== SYNC_ENVELOPE_FORMAT || record.version !== SYNC_ENVELOPE_VERSION) {
+	if (record.format !== expectedFormat || record.version !== SYNC_ENVELOPE_VERSION) {
 		throw new SyncCryptoError('invalid_envelope');
 	}
 	if (record.algorithm !== 'AES-GCM' || record.kdf !== 'PBKDF2' || record.hash !== PBKDF2_HASH) {
@@ -134,7 +168,7 @@ export function parseSyncEnvelope(raw: unknown): SyncEnvelope {
 	}
 
 	return {
-		format: SYNC_ENVELOPE_FORMAT,
+		format: expectedFormat,
 		version: SYNC_ENVELOPE_VERSION,
 		algorithm: 'AES-GCM',
 		kdf: 'PBKDF2',
@@ -147,8 +181,17 @@ export function parseSyncEnvelope(raw: unknown): SyncEnvelope {
 }
 
 export async function decryptSyncPayload(envelope: unknown, passphrase: string): Promise<string> {
-	if (!passphrase) throw new SyncCryptoError('invalid_passphrase');
 	const parsed = parseSyncEnvelope(envelope);
+	return decryptEnvelope(parsed, passphrase);
+}
+
+export async function decryptVaultPayload(envelope: unknown, passphrase: string): Promise<string> {
+	const parsed = parseEnvelope(envelope, VAULT_ENVELOPE_FORMAT);
+	return decryptEnvelope(parsed, passphrase);
+}
+
+async function decryptEnvelope(parsed: SyncEnvelope | VaultEnvelope, passphrase: string): Promise<string> {
+	if (!passphrase) throw new SyncCryptoError('invalid_passphrase');
 
 	let plaintext: ArrayBuffer;
 	try {
@@ -171,6 +214,15 @@ export async function decryptSyncPayload(envelope: unknown, passphrase: string):
 export function isSyncEnvelope(value: unknown): boolean {
 	try {
 		parseSyncEnvelope(value);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export function isVaultEnvelope(value: unknown): boolean {
+	try {
+		parseEnvelope(value, VAULT_ENVELOPE_FORMAT);
 		return true;
 	} catch {
 		return false;

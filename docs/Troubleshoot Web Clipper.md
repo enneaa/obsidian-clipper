@@ -47,7 +47,16 @@ The Sync section is in **Settings** → **Sync**. Sync only runs when it is enab
 - **WebDAV upload fails** — make sure the target account can create the `.obsidian-web-clipper` folder. The folder is created automatically when the server allows it.
 - **Network failure** — the remote file is written before local configuration, so a failed upload leaves the local configuration untouched. Retry with **Sync now**.
 - **Unexpected merge result** — **Sync now** always shows a preview first. Cancel to leave both sides unchanged, or review which side wins each section before applying.
-- **Cloud or Chat settings are missing** — those credentials and settings are intentionally excluded from sync. Configure them on each device.
+- **Cloud or Chat settings are missing** — those credentials and settings are intentionally excluded from sync. Configure them on each device, or opt in to the specific secret in the **Secret vault**.
+
+### Secret vault problems
+
+- **No secrets are synced** — the vault is off by default and every item starts off. Open **Settings** → **Sync** → **Secret vault**, enable the vault, then enable the specific provider or cloud target.
+- **A provider key is missing after sync** — secrets are only applied on devices where that item is also opted in. Enable the same item there, or enter the key manually.
+- **The sync target is not listed** — this is intentional. The Git, WebDAV, or S3 target used to transport sync is excluded so its credentials are never written into the file it stores.
+- **Turning an item off does not delete local credentials** — by design. The toggle removes the encrypted copy from the vault on the next sync; the local key remains usable.
+- **The vault cannot be decrypted** — a wrong passphrase, a tampered vault, or a vault written by another passphrase aborts the sync before anything is changed. Enter the passphrase used by the device that wrote the vault. A lost passphrase cannot be recovered.
+- **A revoked secret comes back** — another device still has the same item opted in and re-added it. Turn it off there as well.
 
 ## Linux
 

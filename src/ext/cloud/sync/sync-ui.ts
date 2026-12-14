@@ -16,10 +16,19 @@ import {
 } from './sync-engine';
 import { loadSyncSettings, saveSyncSettings, SyncSettings } from './sync-settings';
 import { SyncSectionName, SyncSectionStatus, SyncPreview } from './sync-merge';
+import {
+	VaultItemDescriptor,
+	cloudTargetVaultKey,
+	listVaultItems,
+	loadVaultSettings,
+	saveVaultSettings,
+	setVaultItemEnabled,
+} from './sync-vault';
 
 let mounted = false;
 let decryptPassphrase = '';
 let encryptPassphrase = '';
+const vaultLabels = new Map<string, string>();
 
 const SECTION_LABEL_KEYS: Record<SyncSectionName, string> = {
 	general: 'syncSectionGeneral',
@@ -122,12 +131,66 @@ async function refreshTargetOptions(settings: SyncSettings): Promise<void> {
 	}
 }
 
+async function refreshVaultSection(settings: SyncSettings): Promise<void> {
+	const toggle = document.getElementById('sync-vault-enabled') as HTMLInputElement | null;
+	const list = document.getElementById('sync-vault-list');
+	const empty = document.getElementById('sync-vault-empty');
+	if (!toggle || !list) return;
+
+	const vaultSettings = await loadVaultSettings();
+	toggle.checked = vaultSettings.enabled;
+
+	let descriptors: VaultItemDescriptor[] = [];
+	try {
+		descriptors = await listVaultItems(settings);
+	} catch (error) {
+		console.error('Sync: failed to list vault items:', error);
+	}
+
+	vaultLabels.clear();
+	list.textContent = '';
+	if (empty) empty.style.display = descriptors.length === 0 ? '' : 'none';
+
+	for (const descriptor of descriptors) {
+		vaultLabels.set(descriptor.key, descriptor.name);
+
+		const row = createElement('label', 'sync-vault-item');
+		const checkbox = document.createElement('input');
+		checkbox.type = 'checkbox';
+		checkbox.checked = descriptor.enabled;
+		checkbox.disabled = !vaultSettings.enabled || (!descriptor.hasSecret && !descriptor.enabled);
+		checkbox.addEventListener('change', async () => {
+			await setVaultItemEnabled(descriptor.key, checkbox.checked);
+			await refreshVaultSection(settings);
+			setActionStatus(
+				checkbox.checked ? t('syncVaultOptedIn') : t('syncVaultRevokedHint'),
+				checkbox.checked ? 'success' : 'info'
+			);
+		});
+
+		const info = createElement('div', 'sync-vault-item-info');
+		info.appendChild(createElement('span', 'sync-vault-item-name', descriptor.name));
+		const kind = descriptor.kind === 'provider' ? t('syncVaultProviderLabel') : t('syncVaultTargetLabel');
+		const secretState = descriptor.hasSecret ? t('syncVaultKeySet') : t('syncVaultKeyMissing');
+		info.appendChild(createElement('span', 'sync-vault-item-meta', `${kind} · ${secretState}`));
+
+		row.appendChild(checkbox);
+		row.appendChild(info);
+		list.appendChild(row);
+	}
+}
+
+function vaultLabel(key: string): string {
+	return vaultLabels.get(key) || key;
+}
+
 async function refreshSyncSection(): Promise<void> {
 	try {
 		const settings = await loadSyncSettings();
 		const toggle = document.getElementById('sync-enabled-toggle') as HTMLInputElement | null;
 		if (toggle) toggle.checked = settings.enabled;
 		await refreshTargetOptions(settings);
+		await refreshVaultSection(settings);
 		updatePassphraseStatus();
 		await updateLastSyncStatus(settings);
 	} catch (error) {
@@ -225,11 +288,25 @@ function renderPreview(preview: SyncPreview): void {
 		details.appendChild(block);
 	}
 
-	if (preview.tombstones.templates.length > 0 || preview.tombstones.properties.length > 0) {
+	if (preview.tombstones.templates.length > 0 || preview.tombstones.properties.length > 0
+		|| (preview.tombstones.vault?.length || 0) > 0) {
 		const block = createElement('div', 'sync-preview-section');
 		block.appendChild(createElement('h3', '', t('syncTombstones')));
 		appendNames(block, t('syncTombstoneTemplates'), preview.tombstones.templates);
 		appendNames(block, t('syncTombstoneProperties'), preview.tombstones.properties);
+		appendNames(block, t('syncTombstoneVault'), (preview.tombstones.vault || []).map(vaultLabel));
+		details.appendChild(block);
+	}
+
+	if (preview.vault?.enabled) {
+		const block = createElement('div', 'sync-preview-section sync-preview-vault');
+		block.appendChild(createElement('h3', '', t('syncVaultHeading')));
+		if (preview.vault.items.length === 0 && preview.vault.removed.length === 0) {
+			appendLine(block, t('syncVaultNoItems'), 'sync-preview-muted');
+		} else {
+			appendNames(block, t('syncPreviewVaultItems'), preview.vault.items.map(vaultLabel));
+			appendNames(block, t('syncPreviewVaultRemoved'), preview.vault.removed.map(vaultLabel));
+		}
 		details.appendChild(block);
 	}
 
@@ -338,10 +415,29 @@ export function mountSyncSettings(): void {
 		const value = targetSelect.value;
 		if (!value) {
 			await saveSyncSettings({ targetType: null, targetId: null });
+			await refreshVaultSection(await loadSyncSettings());
 			return;
 		}
 		const [type, id] = value.split(':');
 		await saveSyncSettings({ targetType: type as SyncSettings['targetType'], targetId: id });
+
+		// A target that becomes the sync transport must not stay in the vault.
+		const vaultSettings = await loadVaultSettings();
+		const transportKey = cloudTargetVaultKey(type, id);
+		if (vaultSettings.items.includes(transportKey)) {
+			await setVaultItemEnabled(transportKey, false);
+		}
+		await refreshVaultSection(await loadSyncSettings());
+	});
+
+	const vaultToggle = document.getElementById('sync-vault-enabled') as HTMLInputElement | null;
+	vaultToggle?.addEventListener('change', async () => {
+		if (vaultToggle.checked && !window.confirm(t('syncVaultConfirm'))) {
+			vaultToggle.checked = false;
+			return;
+		}
+		await saveVaultSettings({ enabled: vaultToggle.checked });
+		await refreshVaultSection(await loadSyncSettings());
 	});
 
 	document.getElementById('sync-set-passphrase-btn')?.addEventListener('click', openPassphraseModal);

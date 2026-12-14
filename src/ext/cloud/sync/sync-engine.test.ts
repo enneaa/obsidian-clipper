@@ -6,6 +6,7 @@ import { templates } from '../../../managers/template-manager';
 import { gitRepoTarget } from '../adapters/git-repo';
 import { RemoteClient } from '../types';
 import { decryptSyncPayload, encryptSyncPayload } from './sync-crypto';
+import { decryptVaultItems, encryptVaultItems } from './sync-vault';
 import {
 	SYNC_FILE_PATH,
 	SyncError,
@@ -93,13 +94,17 @@ function clone<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function mockStorage(fixture: Record<string, any> = storageFixture()) {
+function mockStorage(
+	fixture: Record<string, any> = storageFixture(),
+	localOverrides: Record<string, any> = {}
+) {
 	let syncData = clone(fixture);
 	let localData: Record<string, any> = {};
 	if (syncData.sync_settings) {
 		localData.sync_settings = clone(syncData.sync_settings);
 		delete syncData.sync_settings;
 	}
+	Object.assign(localData, clone(localOverrides));
 
 	const syncGet = vi.spyOn(browser.storage.sync, 'get').mockImplementation(async (keys?: any) => {
 		if (keys === null || keys === undefined) return clone(syncData);
@@ -242,11 +247,93 @@ describe('sync engine prepare and apply', () => {
 		expect(remotePackage.data.general.vaults).toEqual(['My Vault']);
 		expect(remotePackage.data.templates[0].id).toBe('t1');
 		expect(remotePackage.data.interpreter.providers[0].apiKey).toBeUndefined();
+		// The vault is opt-in: no vault block is emitted by default.
+		expect(remotePackage.vault).toBeUndefined();
 
 		expect(storage.getLocal().sync_settings.lastStatus).toBe('success');
 		expect(storage.getSync().template_list).toEqual(['t1']);
 		expect(storage.getSync().interpreter_settings.providers[0].apiKey).toBe('sk-local');
 		expect(storage.getLocal().sync_baseline).toBeTruthy();
+	});
+
+	it('uploads only opted-in secrets in the vault', async () => {
+		mockStorage(storageFixture(), {
+			vault_settings: { enabled: true, items: ['provider:p1'], revoked: [] },
+		});
+		const uploaded: string[] = [];
+		mockGitTarget({
+			download: vi.fn(async () => null),
+			upload: vi.fn(async (_path: string, content: string) => {
+				uploaded.push(content);
+			}),
+		});
+
+		await prepareSync({ decryptPassphrase: PASSPHRASE });
+		await applyPendingSync();
+
+		const remotePackage = JSON.parse(await decryptSyncPayload(JSON.parse(uploaded[0]), PASSPHRASE));
+		expect(remotePackage.vault).toBeTruthy();
+		await expect(decryptVaultItems(remotePackage.vault, PASSPHRASE)).resolves.toEqual([
+			{ key: 'provider:p1', kind: 'provider', id: 'p1', secret: 'sk-local' },
+		]);
+	});
+
+	it('rejects a vault encrypted with a different passphrase without writing', async () => {
+		const storage = mockStorage(storageFixture(), {
+			vault_settings: { enabled: true, items: ['provider:p1'], revoked: [] },
+		});
+		const remotePackage = {
+			schemaVersion: 2,
+			exportedAt: '2026-12-14T09:00:00.000Z',
+			appVersion: '1.8.6',
+			sync: {
+				deviceId: 'device-b',
+				revision: 1,
+				updatedAt: '2026-12-14T09:00:00.000Z',
+				tombstones: { templates: [], properties: [] },
+			},
+			data: { general: { vaults: ['Remote'] }, templates: [], properties: [] },
+			vault: await encryptVaultItems([
+				{ key: 'provider:p1', kind: 'provider', id: 'p1', secret: 'remote-secret' },
+			], 'another passphrase', ITERATIONS),
+		};
+		const remote = await encryptedRemotePayload(remotePackage);
+		mockGitTarget({ download: vi.fn(async () => remote) });
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({
+			code: 'wrong_passphrase',
+		});
+		expect(storage.syncSet).not.toHaveBeenCalled();
+		expect(storage.getSync().general_settings).toEqual(storageFixture().general_settings);
+	});
+
+	it('rejects a tampered vault envelope without writing', async () => {
+		const storage = mockStorage(storageFixture(), {
+			vault_settings: { enabled: true, items: ['provider:p1'], revoked: [] },
+		});
+		const vault = await encryptVaultItems([
+			{ key: 'provider:p1', kind: 'provider', id: 'p1', secret: 'remote-secret' },
+		], PASSPHRASE, ITERATIONS);
+		const remotePackage = {
+			schemaVersion: 2,
+			exportedAt: '2026-12-14T09:00:00.000Z',
+			appVersion: '1.8.6',
+			sync: {
+				deviceId: 'device-b',
+				revision: 1,
+				updatedAt: '2026-12-14T09:00:00.000Z',
+				tombstones: { templates: [], properties: [] },
+			},
+			data: { general: { vaults: ['Remote'] }, templates: [], properties: [] },
+			vault: { ...vault, ciphertext: `${vault.ciphertext.slice(0, -4)}AAAA` },
+		};
+		const remote = await encryptedRemotePayload(remotePackage);
+		mockGitTarget({ download: vi.fn(async () => remote) });
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({
+			code: 'wrong_passphrase',
+		});
+		expect(storage.syncSet).not.toHaveBeenCalled();
 	});
 
 	it('rejects a wrong passphrase and changes nothing', async () => {

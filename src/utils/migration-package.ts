@@ -66,6 +66,25 @@ export interface SyncTombstones {
 	templates: string[];
 	/** Property type names that were deleted. */
 	properties: string[];
+	/** Secret vault item keys that were revoked. */
+	vault?: string[];
+}
+
+/**
+ * Independently encrypted secret vault used by configuration sync. The
+ * payload is encrypted with a key derived from the sync passphrase using its
+ * own random salt; no other part of the package contains these secrets.
+ */
+export interface VaultEnvelopeData {
+	format: 'obsidian-web-clipper-vault';
+	version: 1;
+	algorithm: 'AES-GCM';
+	kdf: 'PBKDF2';
+	hash: 'SHA-256';
+	iterations: number;
+	salt: string;
+	iv: string;
+	ciphertext: string;
 }
 
 /**
@@ -85,6 +104,7 @@ export interface MigrationPackage {
 	appVersion: string;
 	data: MigrationPackageData;
 	sync?: MigrationSyncMetadata;
+	vault?: VaultEnvelopeData;
 }
 
 export interface TemplatePreviewItem {
@@ -374,6 +394,10 @@ export function parseSyncMetadata(value: unknown): MigrationSyncMetadata | undef
 	const templateTombstones = pickStringArray(tombstonesValue.templates);
 	const propertyTombstones = pickStringArray(tombstonesValue.properties);
 	if (!templateTombstones || !propertyTombstones) return undefined;
+	const vaultTombstones = tombstonesValue.vault === undefined
+		? undefined
+		: pickStringArray(tombstonesValue.vault);
+	if (tombstonesValue.vault !== undefined && !vaultTombstones) return undefined;
 
 	return {
 		deviceId,
@@ -382,7 +406,33 @@ export function parseSyncMetadata(value: unknown): MigrationSyncMetadata | undef
 		tombstones: {
 			templates: templateTombstones,
 			properties: propertyTombstones,
+			...(vaultTombstones ? { vault: vaultTombstones } : {}),
 		},
+	};
+}
+
+function parseVaultEnvelope(value: unknown): VaultEnvelopeData | undefined {
+	if (!isRecord(value)) return undefined;
+	if (value.format !== 'obsidian-web-clipper-vault' || value.version !== 1) return undefined;
+	if (value.algorithm !== 'AES-GCM' || value.kdf !== 'PBKDF2' || value.hash !== 'SHA-256') return undefined;
+	const iterations = value.iterations;
+	if (typeof iterations !== 'number' || !Number.isInteger(iterations)
+		|| iterations < 10_000 || iterations > 1_000_000) {
+		return undefined;
+	}
+	for (const key of ['salt', 'iv', 'ciphertext'] as const) {
+		if (typeof value[key] !== 'string' || value[key] === '') return undefined;
+	}
+	return {
+		format: 'obsidian-web-clipper-vault',
+		version: 1,
+		algorithm: 'AES-GCM',
+		kdf: 'PBKDF2',
+		hash: 'SHA-256',
+		iterations,
+		salt: value.salt as string,
+		iv: value.iv as string,
+		ciphertext: value.ciphertext as string,
 	};
 }
 
@@ -528,12 +578,19 @@ export function parseMigrationPackage(raw: unknown): MigrationPackage {
 		if (!sync) throw new MigrationPackageError('invalid_package');
 	}
 
+	let vault: VaultEnvelopeData | undefined;
+	if (version >= 2 && raw.vault !== undefined) {
+		vault = parseVaultEnvelope(raw.vault);
+		if (!vault) throw new MigrationPackageError('invalid_package');
+	}
+
 	return {
 		schemaVersion: version,
 		exportedAt: pickString(raw, 'exportedAt') || '',
 		appVersion: pickString(raw, 'appVersion') || '',
 		data,
 		...(sync ? { sync } : {}),
+		...(vault ? { vault } : {}),
 	};
 }
 

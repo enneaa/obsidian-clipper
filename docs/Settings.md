@@ -91,6 +91,18 @@ The remote file is encrypted with AES-GCM using a key derived from your passphra
 
 Conflicts are resolved per section with last-write-wins based on the latest package timestamp. Templates are merged by template ID and property types by name; deletions are propagated with tombstones, so a template deleted on one device is not re-added by another.
 
+### Secret vault
+
+The optional **Secret vault** keeps selected credentials in the sync file. It is off by default and contains no secrets until you opt in item by item.
+
+- **Enable secret vault** — turns the vault on after a confirmation prompt. Each provider and cloud target then gets its own toggle; all toggles start off.
+- **Interpreter / Chat providers** — opts in the API key of a provider. Interpreter and Chat share the same provider list, so one toggle covers both.
+- **Cloud targets** — opts in the token, password, or key pair of a target. The target currently used to transport sync is never listed or included, so its credentials cannot leak through the file it writes.
+- **Turning an item off** removes its ciphertext from the vault on the next sync. Local credentials are kept; only the synced copy is removed.
+- **Encryption** — the vault uses AES-GCM with a key derived from the sync passphrase and a separate random salt, so it does not share a key with the outer sync envelope.
+
+The vault cannot be recovered without the passphrase, and anyone who knows the passphrase can decrypt it. Only opt in to credentials you are comfortable storing in the sync target.
+
 ## Interpreter
 
 The Interpreter section configures [[Interpret web pages|Interpreter]] and its language model providers.

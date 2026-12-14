@@ -177,4 +177,71 @@ export const cloudStyles = `
 	font-size: var(--font-ui-smaller);
 }
 
+.sync-vault {
+	margin-top: 1.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.sync-vault h3 {
+	margin: 0 0 0.5rem;
+	font-size: var(--font-ui-medium);
+}
+
+.sync-vault-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin-top: 0.5rem;
+}
+
+.sync-vault-item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.sync-vault-item:hover {
+	background: var(--background-modifier-hover);
+}
+
+.sync-vault-item input[type="checkbox"] {
+	flex: 0 0 auto;
+}
+
+.sync-vault-item-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.sync-vault-item-name {
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sync-vault-item-meta {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.sync-vault-empty {
+	display: none;
+	margin-top: 0.5rem;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.sync-note.is-warning {
+	color: var(--text-warning);
+}
+
 `;

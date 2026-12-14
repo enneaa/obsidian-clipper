@@ -32,6 +32,17 @@ import {
 	saveSyncSettings,
 } from './sync-settings';
 import { computeLocalTombstones, mergeSyncPackages, stableStringify, SyncPreview } from './sync-merge';
+import {
+	VaultItem,
+	applyVaultSecrets,
+	clearVaultRevocations,
+	cloudTargetVaultKey,
+	collectVaultItems,
+	decryptVaultItems,
+	encryptVaultItems,
+	loadVaultSettings,
+	mergeVaultItems,
+} from './sync-vault';
 
 export const SYNC_FILE_PATH = '.obsidian-web-clipper/sync.json';
 const TEMPLATE_CHUNK_SIZE = 8000;
@@ -77,6 +88,12 @@ interface PendingSync {
 	preview: SyncPreview;
 	settings: SyncSettings;
 	encryptPassphrase: string;
+	vault: {
+		enabled: boolean;
+		items: VaultItem[];
+		toApply: VaultItem[];
+		revoked: string[];
+	};
 }
 
 let pendingSync: PendingSync | null = null;
@@ -222,15 +239,81 @@ export async function prepareSync(options: {
 		remoteExists: Boolean(remote),
 	});
 
+	const vaultSettings = await loadVaultSettings();
+	let vaultItems: VaultItem[] = [];
+	let vaultToApply: VaultItem[] = [];
+	let vaultRemoved: string[] = [];
+
+	if (vaultSettings.enabled) {
+		const remoteVaultItems = await readRemoteVault(remote, options.decryptPassphrase);
+		const localVaultItems = await collectVaultItems(vaultSettings.items, settings);
+		// The transport target must never be written into the vault. Treat it
+		// as revoked even if it was opted in before the user selected it.
+		const transportKey = settings.targetType && settings.targetId
+			? cloudTargetVaultKey(settings.targetType, settings.targetId)
+			: null;
+		const revoked = transportKey
+			? [...new Set([...vaultSettings.revoked, transportKey])]
+			: vaultSettings.revoked;
+		const vaultMerge = mergeVaultItems({
+			enabled: true,
+			localEnabled: vaultSettings.items,
+			localItems: localVaultItems,
+			remoteItems: remoteVaultItems,
+			revoked,
+			remoteTombstones: remote?.sync?.tombstones.vault,
+		});
+		vaultItems = vaultMerge.items;
+		vaultToApply = vaultMerge.toApply;
+		vaultRemoved = vaultMerge.removed;
+
+		const tombstones = merged.package.sync?.tombstones || { templates: [], properties: [] };
+		if (tombstones) {
+			tombstones.vault = [...new Set([...(tombstones.vault || []), ...revoked])];
+		}
+
+		merged.preview.vault = {
+			enabled: true,
+			items: vaultItems.map(item => item.key),
+			removed: vaultRemoved,
+		};
+		if (stableStringify(vaultItems) !== stableStringify(remoteVaultItems)) {
+			merged.preview.hasChanges = true;
+		}
+	} else {
+		merged.preview.vault = { enabled: false, items: [], removed: [] };
+	}
+
 	pendingSync = {
 		client,
 		merged: merged.package,
 		preview: merged.preview,
 		settings,
 		encryptPassphrase: options.encryptPassphrase || options.decryptPassphrase,
+		vault: {
+			enabled: vaultSettings.enabled,
+			items: vaultItems,
+			toApply: vaultToApply,
+			revoked: vaultSettings.revoked,
+		},
 	};
 
 	return merged.preview;
+}
+
+async function readRemoteVault(
+	remote: MigrationPackage | undefined,
+	passphrase: string
+): Promise<VaultItem[]> {
+	if (!remote?.vault) return [];
+	try {
+		return await decryptVaultItems(remote.vault, passphrase);
+	} catch (error) {
+		if (error instanceof SyncCryptoError && error.code === 'decryption_failed') {
+			throw new SyncError('wrong_passphrase');
+		}
+		throw new SyncError('invalid_remote');
+	}
 }
 
 function buildTemplateStorage(migrationPackage: MigrationPackage): {
@@ -347,7 +430,18 @@ async function writeLocalPackage(migrationPackage: MigrationPackage): Promise<vo
  */
 export async function applyPendingSync(): Promise<SyncApplyResult> {
 	if (!pendingSync) throw new SyncError('invalid_state');
-	const { client, merged, preview, encryptPassphrase } = pendingSync;
+	const { client, merged, preview, settings, encryptPassphrase, vault } = pendingSync;
+
+	if (vault.enabled && vault.items.length > 0) {
+		try {
+			merged.vault = await encryptVaultItems(vault.items, encryptPassphrase);
+		} catch (error) {
+			pendingSync = null;
+			throw new SyncError('encryption_failed', error instanceof Error ? error.message : undefined);
+		}
+	} else {
+		delete merged.vault;
+	}
 
 	let envelope;
 	try {
@@ -376,7 +470,16 @@ export async function applyPendingSync(): Promise<SyncApplyResult> {
 		throw new SyncError('apply_failed', error instanceof Error ? error.message : undefined);
 	}
 
-	await saveSyncBaseline(merged);
+	if (vault.enabled) {
+		try {
+			await applyVaultSecrets(vault.toApply, settings);
+			await clearVaultRevocations(vault.revoked);
+		} catch (error) {
+			console.error('Sync: failed to apply vault secrets:', error);
+		}
+	}
+
+	await saveSyncBaseline({ ...merged, vault: undefined });
 	await saveSyncSettings({
 		lastSyncAt: preview.updatedAt,
 		lastRevision: merged.sync?.revision || preview.revision,
