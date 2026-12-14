@@ -13,9 +13,31 @@ import {
 	cancelPendingSync,
 	getSyncTargetOptions,
 	prepareSync,
+	resolvePendingSyncConflicts,
 } from './sync-engine';
 import { loadSyncSettings, saveSyncSettings, SyncSettings } from './sync-settings';
-import { SyncSectionName, SyncSectionStatus, SyncPreview } from './sync-merge';
+import {
+	SyncConflictItem,
+	SyncConflictResolution,
+	SyncSectionName,
+	SyncSectionStatus,
+	SyncPreview,
+} from './sync-merge';
+import {
+	SyncAuditEntry,
+	clearSyncAudit,
+	loadSyncAudit,
+} from './sync-audit';
+import { SyncAutoController, AutoSyncResult } from './sync-auto';
+import { loadDeviceRecords } from './sync-devices';
+import {
+	getSyncSessionUnlockedAt,
+	isSyncSessionUnlocked,
+	loadAutoSyncSettings,
+	lockSyncSession,
+	saveAutoSyncSettings,
+	unlockSyncSession,
+} from './sync-session';
 import {
 	VaultItemDescriptor,
 	cloudTargetVaultKey,
@@ -29,6 +51,9 @@ let mounted = false;
 let decryptPassphrase = '';
 let encryptPassphrase = '';
 const vaultLabels = new Map<string, string>();
+/** Per-item conflict choices for the pending preview. */
+let conflictResolutions: Record<string, SyncConflictResolution> = {};
+let autoController: SyncAutoController | null = null;
 
 const SECTION_LABEL_KEYS: Record<SyncSectionName, string> = {
 	general: 'syncSectionGeneral',
@@ -49,14 +74,32 @@ const ERROR_LABEL_KEYS: Record<string, string> = {
 	disabled: 'syncErrorDisabled',
 	not_configured: 'syncErrorNotConfigured',
 	unsupported_target: 'syncErrorUnsupportedTarget',
+	unsupported_capability: 'syncErrorUnsupportedCapability',
 	passphrase_required: 'syncErrorPassphraseRequired',
 	wrong_passphrase: 'syncErrorWrongPassphrase',
 	network: 'syncErrorNetwork',
+	remote_changed: 'syncErrorRemoteChanged',
+	file_too_large: 'syncErrorFileTooLarge',
 	invalid_remote: 'syncErrorInvalidRemote',
 	future_version: 'syncErrorFutureVersion',
 	invalid_state: 'syncErrorInvalidState',
 	encryption_failed: 'syncErrorEncryption',
 	apply_failed: 'syncErrorApplyFailed',
+};
+
+const AUDIT_STATUS_LABEL_KEYS: Record<string, string> = {
+	success: 'syncAuditStatusSuccess',
+	failed: 'syncAuditStatusFailed',
+	conflict: 'syncAuditStatusConflict',
+	skipped: 'syncAuditStatusSkipped',
+	locked: 'syncAuditStatusLocked',
+};
+
+const AUDIT_TRIGGER_LABEL_KEYS: Record<string, string> = {
+	manual: 'syncAuditTriggerManual',
+	'auto-startup': 'syncAuditTriggerStartup',
+	'auto-change': 'syncAuditTriggerChange',
+	'auto-interval': 'syncAuditTriggerInterval',
 };
 
 function syncErrorMessage(error: unknown): string {
@@ -91,6 +134,140 @@ function updatePassphraseStatus(): void {
 	const element = document.getElementById('sync-passphrase-status');
 	if (!element) return;
 	element.textContent = decryptPassphrase ? t('syncPassphraseSet') : t('syncPassphraseNotSet');
+}
+
+function updateSessionStatus(): void {
+	const element = document.getElementById('sync-session-status');
+	const unlockBtn = document.getElementById('sync-unlock-btn') as HTMLButtonElement | null;
+	const lockBtn = document.getElementById('sync-lock-btn') as HTMLButtonElement | null;
+	if (!element) return;
+
+	const unlocked = isSyncSessionUnlocked();
+	if (unlocked) {
+		const unlockedAt = getSyncSessionUnlockedAt();
+		element.textContent = unlockedAt
+			? `${t('syncSessionUnlocked')} · ${formatTimestamp(unlockedAt)}`
+			: t('syncSessionUnlocked');
+	} else {
+		element.textContent = t('syncSessionLocked');
+	}
+	if (unlockBtn) unlockBtn.disabled = unlocked;
+	if (lockBtn) lockBtn.disabled = !unlocked;
+	if (!unlocked && autoController) {
+		void autoController.stop();
+	}
+}
+
+async function refreshAutoSyncSection(): Promise<void> {
+	const settings = await loadAutoSyncSettings();
+	const enabled = document.getElementById('sync-auto-enabled') as HTMLInputElement | null;
+	const startup = document.getElementById('sync-auto-startup') as HTMLInputElement | null;
+	const debounce = document.getElementById('sync-auto-debounce') as HTMLInputElement | null;
+	const interval = document.getElementById('sync-auto-interval') as HTMLInputElement | null;
+
+	if (enabled) enabled.checked = settings.enabled;
+	if (startup) startup.checked = settings.onStartup;
+	if (debounce) debounce.checked = settings.debounceChanges;
+	if (interval) interval.value = String(settings.intervalMinutes);
+
+	const unlocked = isSyncSessionUnlocked();
+	if (startup) startup.disabled = !unlocked || !settings.enabled;
+	if (debounce) debounce.disabled = !unlocked || !settings.enabled;
+	if (interval) interval.disabled = !unlocked || !settings.enabled;
+}
+
+function setAutoStatus(message: string, kind: 'info' | 'success' | 'error' = 'info'): void {
+	const element = document.getElementById('sync-auto-status');
+	if (!element) return;
+	element.className = `sync-action-status${kind === 'success' ? ' is-success' : kind === 'error' ? ' is-error' : ''}`;
+	element.textContent = message;
+}
+
+function describeAutoResult(result: AutoSyncResult): string {
+	switch (result.outcome) {
+		case 'synced':
+			return `${t('syncAutoDone')}${result.revision !== undefined ? ` · ${t('syncPreviewRevision')} ${result.revision}` : ''}`;
+		case 'conflict':
+			return `${t('syncAutoConflict')} (${result.conflicts ?? 0})`;
+		case 'locked':
+			return t('syncAutoLocked');
+		case 'failed':
+			return result.error && result.error !== 'unknown'
+				? syncErrorMessage(new SyncError(result.error))
+				: t('syncErrorGeneric');
+		default:
+			return t('syncAutoSkipped');
+	}
+}
+
+async function refreshAuditLog(): Promise<void> {
+	const list = document.getElementById('sync-audit-list');
+	const empty = document.getElementById('sync-audit-empty');
+	if (!list) return;
+
+	const entries = await loadSyncAudit();
+	list.textContent = '';
+	if (empty) empty.style.display = entries.length === 0 ? 'block' : 'none';
+
+	for (const entry of [...entries].reverse()) {
+		list.appendChild(renderAuditEntry(entry));
+	}
+}
+
+function renderAuditEntry(entry: SyncAuditEntry): HTMLElement {
+	const row = createElement('div', 'sync-audit-entry');
+	const header = createElement('div', 'sync-audit-entry-header');
+	header.appendChild(createElement('span', 'sync-audit-time', formatTimestamp(entry.at)));
+	const statusKey = AUDIT_STATUS_LABEL_KEYS[entry.status] || 'syncAuditStatusSkipped';
+	header.appendChild(createElement('span', `sync-audit-status is-${entry.status}`, t(statusKey)));
+	const triggerKey = AUDIT_TRIGGER_LABEL_KEYS[entry.trigger] || 'syncAuditTriggerManual';
+	header.appendChild(createElement('span', 'sync-audit-trigger', t(triggerKey)));
+	row.appendChild(header);
+
+	const details: string[] = [];
+	if (entry.revision !== null) {
+		details.push(`${t('syncPreviewRevision')} ${entry.revision}`);
+	}
+	if (entry.sections.length > 0) {
+		details.push(`${t('syncAuditSections')}: ${entry.sections.join(', ')}`);
+	}
+	if (entry.conflicts > 0) {
+		details.push(`${t('syncAuditConflicts')}: ${entry.conflicts}`);
+	}
+	if (entry.error) {
+		details.push(`${t('syncAuditError')}: ${entry.error}`);
+	}
+	if (details.length > 0) {
+		row.appendChild(createElement('div', 'sync-audit-detail', details.join(' · ')));
+	}
+	return row;
+}
+
+async function refreshDeviceList(): Promise<void> {
+	const list = document.getElementById('sync-device-list');
+	const empty = document.getElementById('sync-device-empty');
+	if (!list) return;
+
+	const settings = await loadSyncSettings();
+	const devices = await loadDeviceRecords();
+	list.textContent = '';
+	if (empty) empty.style.display = devices.length === 0 ? 'block' : 'none';
+
+	for (const device of devices) {
+		const row = createElement('div', 'sync-device-item');
+		const name = createElement('span', 'sync-device-name', device.name);
+		if (device.id === settings.deviceId) {
+			name.textContent = `${device.name} (${t('syncDeviceThisDevice')})`;
+			name.classList.add('is-current');
+		}
+		row.appendChild(name);
+		const meta = [
+			`${t('syncDeviceLastSync')}: ${formatTimestamp(device.lastSyncAt) || t('syncNeverSynced')}`,
+			`${t('syncPreviewRevision')} ${device.revision}`,
+		].join(' · ');
+		row.appendChild(createElement('span', 'sync-device-meta', meta));
+		list.appendChild(row);
+	}
 }
 
 async function updateLastSyncStatus(settings: SyncSettings): Promise<void> {
@@ -192,7 +369,11 @@ async function refreshSyncSection(): Promise<void> {
 		await refreshTargetOptions(settings);
 		await refreshVaultSection(settings);
 		updatePassphraseStatus();
+		updateSessionStatus();
+		await refreshAutoSyncSection();
 		await updateLastSyncStatus(settings);
+		await refreshAuditLog();
+		await refreshDeviceList();
 	} catch (error) {
 		console.error('Sync: failed to load sync settings:', error);
 	}
@@ -240,10 +421,14 @@ function savePassphraseFromModal(): void {
 
 	decryptPassphrase = current || next;
 	encryptPassphrase = next;
+	unlockSyncSession(decryptPassphrase);
 	updatePassphraseStatus();
+	updateSessionStatus();
 	clearPassphraseInputs();
 	hideModal(document.getElementById('sync-passphrase-modal'));
 	setActionStatus(t('syncPassphraseSet'), 'success');
+	void refreshAutoSyncSection();
+	void autoController?.handleSessionUnlock();
 }
 
 function clearPassphraseInputs(): void {
@@ -260,6 +445,62 @@ function appendLine(container: HTMLElement, text: string, className = 'sync-prev
 function appendNames(container: HTMLElement, label: string, names: string[]): void {
 	if (names.length === 0) return;
 	appendLine(container, `${label}: ${names.join(', ')}`);
+}
+
+function conflictLabel(conflict: SyncConflictItem): string {
+	if (conflict.key === conflict.section) {
+		return t(SECTION_LABEL_KEYS[conflict.section as SyncSectionName] || conflict.section);
+	}
+	return conflict.label;
+}
+
+function renderConflicts(conflicts: SyncConflictItem[]): void {
+	const container = document.getElementById('sync-preview-conflicts');
+	if (!container) return;
+
+	container.textContent = '';
+	if (conflicts.length === 0) return;
+
+	container.appendChild(createElement('h3', '', t('syncConflictHeading')));
+	container.appendChild(createElement('div', 'sync-note is-muted', t('syncConflictDescription')));
+
+	for (const conflict of conflicts) {
+		const row = createElement('div', 'sync-conflict-row');
+		row.appendChild(createElement('span', 'sync-conflict-label', conflictLabel(conflict)));
+
+		const select = document.createElement('select');
+		select.className = 'dropdown';
+		const choices: Array<[SyncConflictResolution, string]> = [
+			['local', t('syncConflictKeepLocal')],
+			['remote', t('syncConflictKeepRemote')],
+			['merge', t('syncConflictMerge')],
+		];
+		for (const [value, label] of choices) {
+			const option = document.createElement('option');
+			option.value = value;
+			option.textContent = label;
+			select.appendChild(option);
+		}
+		select.value = conflictResolutions[conflict.id] || conflict.defaultResolution;
+		select.addEventListener('change', () => {
+			void applyConflictChoice(conflict.id, select.value as SyncConflictResolution);
+		});
+
+		row.appendChild(select);
+		container.appendChild(row);
+	}
+}
+
+async function applyConflictChoice(id: string, choice: SyncConflictResolution): Promise<void> {
+	conflictResolutions = { ...conflictResolutions, [id]: choice };
+	const status = document.getElementById('sync-preview-status');
+	try {
+		const preview = await resolvePendingSyncConflicts(conflictResolutions);
+		renderPreview(preview);
+	} catch (error) {
+		console.error('Sync: failed to apply the conflict choice:', error);
+		if (status) status.textContent = syncErrorMessage(error);
+	}
 }
 
 function renderPreview(preview: SyncPreview): void {
@@ -314,6 +555,8 @@ function renderPreview(preview: SyncPreview): void {
 		appendLine(details, t('syncPreviewNoChanges'), 'sync-preview-muted');
 	}
 
+	renderConflicts(preview.conflicts || []);
+
 	const confirmBtn = document.getElementById('sync-preview-confirm-btn') as HTMLButtonElement | null;
 	const cancelBtn = document.getElementById('sync-preview-cancel-btn') as HTMLButtonElement | null;
 	if (confirmBtn) confirmBtn.disabled = false;
@@ -341,9 +584,11 @@ async function runSync(): Promise<void> {
 	setActionStatus(t('syncSyncing'));
 
 	try {
+		conflictResolutions = {};
 		const preview = await prepareSync({
 			decryptPassphrase,
 			encryptPassphrase: encryptPassphrase || decryptPassphrase,
+			trigger: 'manual',
 		});
 		renderPreview(preview);
 		showModal(document.getElementById('sync-preview-modal'));
@@ -351,6 +596,7 @@ async function runSync(): Promise<void> {
 	} catch (error) {
 		console.error('Sync preparation failed:', error);
 		setActionStatus(syncErrorMessage(error), 'error');
+		await refreshAuditLog();
 	} finally {
 		if (syncBtn) syncBtn.disabled = false;
 	}
@@ -368,14 +614,27 @@ async function confirmSync(): Promise<void> {
 		const result = await applyPendingSync();
 		decryptPassphrase = encryptPassphrase || decryptPassphrase;
 		encryptPassphrase = decryptPassphrase;
+		unlockSyncSession(decryptPassphrase);
 		hideModal(document.getElementById('sync-preview-modal'));
 		updateTemplateList();
 		updatePropertyTypesList();
 		updatePassphraseStatus();
+		updateSessionStatus();
 		await updateLastSyncStatus(await loadSyncSettings());
+		await refreshAuditLog();
+		await refreshDeviceList();
 		setActionStatus(`${t('syncStatusSuccess')} · ${formatTimestamp(result.updatedAt)}`, 'success');
 	} catch (error) {
 		console.error('Sync apply failed:', error);
+		await refreshAuditLog();
+		if (error instanceof SyncError && error.code === 'remote_changed') {
+			// Someone else wrote first: drop the stale preview and merge again.
+			cancelPendingSync();
+			hideModal(document.getElementById('sync-preview-modal'));
+			setActionStatus(t('syncRemoteChangedRetry'), 'info');
+			await runSync();
+			return;
+		}
 		if (confirmBtn) confirmBtn.disabled = false;
 		if (cancelBtn) cancelBtn.disabled = false;
 		if (status) status.textContent = syncErrorMessage(error);
@@ -383,7 +642,10 @@ async function confirmSync(): Promise<void> {
 }
 
 function cancelPreview(): void {
+	conflictResolutions = {};
 	cancelPendingSync();
+	const conflicts = document.getElementById('sync-preview-conflicts');
+	if (conflicts) conflicts.textContent = '';
 	hideModal(document.getElementById('sync-preview-modal'));
 }
 
@@ -454,7 +716,81 @@ export function mountSyncSettings(): void {
 	});
 	document.getElementById('sync-preview-cancel-btn')?.addEventListener('click', cancelPreview);
 
+	document.getElementById('sync-lock-btn')?.addEventListener('click', () => {
+		lockSyncSession();
+		decryptPassphrase = '';
+		encryptPassphrase = '';
+		cancelPreview();
+		updatePassphraseStatus();
+		updateSessionStatus();
+		void refreshAutoSyncSection();
+		setActionStatus(t('syncSessionLocked'), 'info');
+	});
+	document.getElementById('sync-unlock-btn')?.addEventListener('click', openPassphraseModal);
+
+	const autoToggle = document.getElementById('sync-auto-enabled') as HTMLInputElement | null;
+	autoToggle?.addEventListener('change', async () => {
+		if (autoToggle.checked && !isSyncSessionUnlocked()) {
+			autoToggle.checked = false;
+			setAutoStatus(t('syncAutoNeedsUnlock'), 'error');
+			return;
+		}
+		await saveAutoSyncSettings({ enabled: autoToggle.checked });
+		await refreshAutoSyncSection();
+		await startAutoSync();
+	});
+
+	const autoStartup = document.getElementById('sync-auto-startup') as HTMLInputElement | null;
+	autoStartup?.addEventListener('change', async () => {
+		await saveAutoSyncSettings({ onStartup: Boolean(autoStartup.checked) });
+		await startAutoSync();
+	});
+
+	const autoDebounce = document.getElementById('sync-auto-debounce') as HTMLInputElement | null;
+	autoDebounce?.addEventListener('change', async () => {
+		await saveAutoSyncSettings({ debounceChanges: Boolean(autoDebounce.checked) });
+		await startAutoSync();
+	});
+
+	const autoInterval = document.getElementById('sync-auto-interval') as HTMLInputElement | null;
+	autoInterval?.addEventListener('change', async () => {
+		const value = Number(autoInterval.value);
+		await saveAutoSyncSettings({ intervalMinutes: Number.isFinite(value) ? value : 0 });
+		await refreshAutoSyncSection();
+		await startAutoSync();
+	});
+
+	document.getElementById('sync-audit-refresh-btn')?.addEventListener('click', () => {
+		void refreshAuditLog();
+	});
+	document.getElementById('sync-audit-clear-btn')?.addEventListener('click', async () => {
+		await clearSyncAudit();
+		await refreshAuditLog();
+	});
+
 	void refreshSyncSection().catch(error => {
 		console.error('Sync: failed to refresh sync settings:', error);
 	});
+	void startAutoSync();
+}
+
+async function startAutoSync(): Promise<void> {
+	if (!autoController) {
+		autoController = new SyncAutoController({
+			onResult: (result) => {
+				setAutoStatus(
+					describeAutoResult(result),
+					result.outcome === 'synced' ? 'success' : result.outcome === 'failed' ? 'error' : 'info'
+				);
+				if (result.outcome === 'synced' || result.outcome === 'conflict') {
+					void (async () => {
+						await updateLastSyncStatus(await loadSyncSettings());
+						await refreshAuditLog();
+						await refreshDeviceList();
+					})();
+				}
+			},
+		});
+	}
+	await autoController.start();
 }

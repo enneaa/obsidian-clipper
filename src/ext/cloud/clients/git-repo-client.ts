@@ -3,7 +3,21 @@
  * Uses REST API to upload files to repository
  */
 
-import { RemoteClient, UploadMode, GitRepoConfig } from '../types';
+import { RemoteClient, RemoteConflictError, RemoteFileRevision, UploadMode, GitRepoConfig } from '../types';
+
+/** API failure that keeps the HTTP status so callers can tell 404 from 5xx. */
+class GitApiError extends Error {
+	constructor(public status: number, message: string) {
+		super(message);
+		this.name = 'GitApiError';
+	}
+}
+
+function isConflictStatus(status: number): boolean {
+	// GitHub: 409 when the supplied sha is stale, 422 for an invalid tree.
+	// Gitee: 400 for the same condition on some versions.
+	return status === 400 || status === 409 || status === 412 || status === 422;
+}
 
 interface GitRepoClientOptions {
 	provider: 'github' | 'gitee';
@@ -56,7 +70,7 @@ export class GitRepoClient implements RemoteClient {
 			});
 			if (!response.ok) {
 				const errorBody = await response.text();
-				throw new Error(`Git API error: ${response.status} ${response.statusText}${errorBody ? ' - ' + errorBody : ''}`);
+				throw new GitApiError(response.status, `Git API error: ${response.status} ${response.statusText}${errorBody ? ' - ' + errorBody : ''}`);
 			}
 			return response.json();
 		}
@@ -69,7 +83,7 @@ export class GitRepoClient implements RemoteClient {
 
 		if (!response.ok) {
 			const errorBody = await response.text();
-			throw new Error(`Git API error: ${response.status} ${response.statusText}${errorBody ? ' - ' + errorBody : ''}`);
+			throw new GitApiError(response.status, `Git API error: ${response.status} ${response.statusText}${errorBody ? ' - ' + errorBody : ''}`);
 		}
 
 		if (method === 'PUT' || method === 'POST') {
@@ -154,5 +168,59 @@ export class GitRepoClient implements RemoteClient {
 	async ping(): Promise<void> {
 		// Test by getting repository info
 		await this.request('GET', `/repos/${this.owner}/${this.repo}`);
+	}
+
+	/** Current blob SHA and size, or null when the file does not exist. */
+	async getFileRevision(path: string): Promise<RemoteFileRevision | null> {
+		const fullPath = path.startsWith('/') ? path.slice(1) : path;
+		const encodedPath = encodeURIComponent(fullPath).replace(/%2F/g, '/');
+		try {
+			const result = await this.request(
+				'GET',
+				`/repos/${this.owner}/${this.repo}/contents/${encodedPath}?ref=${encodeURIComponent(this.branch)}`
+			);
+			if (!result || !result.sha) return null;
+			return {
+				token: String(result.sha),
+				size: typeof result.size === 'number' ? result.size : -1,
+			};
+		} catch (error) {
+			if (error instanceof GitApiError && error.status === 404) return null;
+			throw error;
+		}
+	}
+
+	/**
+	 * Commit the file only when the remote still matches `expectedToken`.
+	 * `null` means the file must not exist yet. A stale token is refused
+	 * locally before the commit and by the API if another writer wins the race.
+	 */
+	async uploadIfUnchanged(path: string, content: string, expectedToken: string | null): Promise<void> {
+		const fullPath = path.startsWith('/') ? path.slice(1) : path;
+		const encodedPath = encodeURIComponent(fullPath).replace(/%2F/g, '/');
+
+		const current = await this.getFileRevision(path);
+		const currentToken = current?.token || '';
+		if ((expectedToken || '') !== currentToken) {
+			throw new RemoteConflictError(`remote_revision_mismatch:${currentToken}`);
+		}
+
+		const encodedContent = btoa(unescape(encodeURIComponent(content)));
+		const body = {
+			message: `Update ${fullPath} via Obsidian Clipper`,
+			content: encodedContent,
+			branch: this.branch,
+			...(current ? { sha: current.token } : {})
+		};
+
+		const method = this.provider === 'gitee' ? 'POST' : 'PUT';
+		try {
+			await this.request(method, `/repos/${this.owner}/${this.repo}/contents/${encodedPath}`, body);
+		} catch (error) {
+			if (error instanceof GitApiError && isConflictStatus(error.status)) {
+				throw new RemoteConflictError(`remote_revision_mismatch:${error.status}`);
+			}
+			throw error;
+		}
 	}
 }

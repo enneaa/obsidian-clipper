@@ -14,6 +14,16 @@ export const webdavTarget = makeRemoteTarget<WebdavConfig>({
 	typeLabel: 'WebDAV',
 	i18nPrefix: 'cloudWebdav',
 
+	// ETag + If-Match / If-None-Match is required, so servers without ETags
+	// are refused at sync time rather than blindly overwritten.
+	capabilities: {
+		download: true,
+		conditionalWrite: true,
+		preparePath: true,
+		maxFile: 0,
+		revision: 'etag',
+	},
+
 	validate(config) {
 		if (!config.url) return 'cloudWebdavErrorUrl';
 		if (!config.username) return 'cloudWebdavErrorUsername';

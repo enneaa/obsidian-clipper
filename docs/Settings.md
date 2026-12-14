@@ -94,7 +94,48 @@ The Sync section keeps templates, properties, reader, interpreter, and general s
 
 The remote file is encrypted with AES-GCM using a key derived from your passphrase with PBKDF2 (SHA-256, random salt and IV). The file contains only an encryption envelope; configuration values are never stored in plaintext. Cloud and Chat credentials, API keys, history, and statistics are not synced.
 
-Conflicts are resolved per section with last-write-wins based on the latest package timestamp. Templates are merged by template ID and property types by name; deletions are propagated with tombstones, so a template deleted on one device is not re-added by another.
+### Conditional writes
+
+Sync never overwrites blindly. Before a sync, Web Clipper records the remote revision — the Git blob SHA for repositories, the ETag for WebDAV and S3 — and the write is sent with that revision as a precondition (`sha` in the Git commit, `If-Match` for WebDAV and S3, `If-None-Match: *` when the file does not exist yet). If the remote file changed in the meantime, the write is refused, nothing is modified, and Web Clipper re-downloads and merges again before asking you to confirm.
+
+Each target declares what it supports:
+
+| Target | Download | Conditional write | Creates folders | Revision |
+| --- | --- | --- | --- | --- |
+| Git repository | Yes | Yes (blob SHA) | No | Git blob SHA |
+| WebDAV | Yes | Yes (`If-Match`) | Yes | ETag |
+| S3 | Yes | Yes (`If-Match`) | No | ETag |
+| SiYuan, Fast Note, TickTick | No | No | No | — |
+
+A target that cannot report a revision or refuse a stale write is refused for sync instead of being written to. WebDAV servers that do not return ETags are rejected for the same reason.
+
+### Conflicts
+
+Conflicts are detected per section and per item. When both sides changed the same template, property type, or settings section, the preview lists every item with three choices: **Keep this device**, **Keep remote**, or **Merge both**. The default follows the newest package timestamp. Merging keeps local field values and fills in fields that only exist remotely. A conflict resolution is applied to the preview immediately; nothing is written until you confirm.
+
+Deletions are propagated with tombstones, so a template deleted on one device is not re-added by another.
+
+### Automatic sync
+
+Automatic sync uses an unlocked session instead of a stored passphrase.
+
+- **Session** — unlocking keeps the passphrase in memory only. **Lock** wipes it, stops every automatic run, and prevents any further decryption or network access until you unlock again.
+- **Enable automatic sync** — turns the automatic triggers on. It requires an unlocked session.
+- **Sync after startup** — runs one sync when an unlocked session is opened.
+- **Sync after changes** — runs a few seconds after configuration changes settle.
+- **Sync interval** — runs every N minutes. Empty or `0` turns the timer off.
+
+Automatic runs never show a preview. If a merge produces conflicts, the run stops without writing and reports the conflict count; use **Sync now** to resolve them. Automatic runs never include the secret vault: the vault ciphertext on the target is passed through untouched and is never decrypted in the background.
+
+Because the passphrase is memory-only, automatic sync runs only while an extension page with an unlocked session is open. Closing it or locking the session stops all automatic activity.
+
+### Audit log
+
+Every sync attempt is recorded locally: timestamp, trigger (manual, startup, change, timer), outcome, revision, changed sections, conflict count, and an error code. The log stays on this device, keeps the most recent 50 entries, and never stores passphrases, credentials, or free-form error messages.
+
+### Devices
+
+Each successful sync publishes a small device record — a display name derived from the browser and OS, the last sync time, and the revision. The list is informational only: there is no revoke action, and no account, hostname, or credential is included.
 
 ### Secret vault
 

@@ -23,6 +23,7 @@ const settings: SyncSettings = {
 	targetType: 'gitRepo',
 	targetId: 'g1',
 	deviceId: 'device-a',
+	deviceName: 'Test device',
 	lastSyncAt: '',
 	lastRevision: 0,
 	lastStatus: 'never',

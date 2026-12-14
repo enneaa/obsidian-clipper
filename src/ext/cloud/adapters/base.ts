@@ -4,7 +4,14 @@
  */
 
 import browser from '../../../utils/browser-polyfill';
-import { CloudTarget, RemoteTarget, RemoteClient, TargetSchema, UploadMode } from '../types';
+import {
+	CloudTarget,
+	NO_FILE_CAPABILITIES,
+	RemoteClient,
+	RemoteTarget,
+	TargetSchema,
+	UploadMode,
+} from '../types';
 
 /**
  * Get secret from storage.local
@@ -73,6 +80,9 @@ export function makeRemoteTarget<T extends CloudTarget>(
 		get storageKey() { return schema.storageKey; },
 		get activeIdKey() { return schema.activeIdKey; },
 		get secretPrefix() { return schema.secretPrefix; },
+		get capabilities() {
+			return { ...NO_FILE_CAPABILITIES, ...schema.capabilities };
+		},
 
 		async list(): Promise<CloudTarget[]> {
 			const data = await browser.storage.sync.get(schema.storageKey);

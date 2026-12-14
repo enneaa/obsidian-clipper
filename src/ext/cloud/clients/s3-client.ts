@@ -3,7 +3,7 @@
  * Simple S3 operations with AWS SigV4 signing using native Web Crypto API
  */
 
-import { RemoteClient, UploadMode, S3Config } from '../types';
+import { RemoteClient, RemoteConflictError, RemoteFileRevision, UploadMode, S3Config } from '../types';
 
 interface S3ClientOptions {
 	endpoint: string;
@@ -123,8 +123,9 @@ export class S3Client implements RemoteClient {
 		method: string,
 		key: string,
 		body: string,
-		contentType?: string
-	): Promise<void> {
+		contentType?: string,
+		extraHeaders?: Record<string, string>
+	): Promise<Response> {
 		const date = new Date();
 		const amzDate = date.toISOString().replace(/[:\-]|\.\d{3}/g, '');
 		const dateStamp = amzDate.slice(0, 8);
@@ -146,7 +147,8 @@ export class S3Client implements RemoteClient {
 			'Host': host,
 			'Authorization': authorization,
 			'x-amz-date': amzDate,
-			'x-amz-content-sha256': bodyHash
+			'x-amz-content-sha256': bodyHash,
+			...extraHeaders
 		};
 
 		if (contentType) {
@@ -162,6 +164,46 @@ export class S3Client implements RemoteClient {
 		if (!response.ok) {
 			const errorText = await response.text();
 			throw new Error(`S3 error: ${response.status} ${errorText}`);
+		}
+		return response;
+	}
+
+	/** Current ETag of the object, or null when it does not exist. */
+	async getFileRevision(path: string): Promise<RemoteFileRevision | null> {
+		const key = path.replace(/^\//, '');
+		const response = await this.signedRequest('HEAD', key, '');
+		const etag = response.headers.get('ETag') || '';
+		const length = Number(response.headers.get('Content-Length'));
+		return {
+			token: etag,
+			size: Number.isFinite(length) && length >= 0 ? length : -1,
+		};
+	}
+
+	/**
+	 * Conditional PUT. S3 evaluates `If-Match` / `If-None-Match` for PutObject
+	 * and answers 412 when the object changed since it was read.
+	 */
+	async uploadIfUnchanged(path: string, content: string, expectedToken: string | null): Promise<void> {
+		const key = path.replace(/^\//, '');
+		if (expectedToken !== null && !expectedToken) {
+			throw new RemoteConflictError('missing_etag');
+		}
+
+		try {
+			await this.signedRequest(
+				'PUT',
+				key,
+				content,
+				'application/json',
+				expectedToken === null ? { 'If-None-Match': '*' } : { 'If-Match': expectedToken }
+			);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : '';
+			if (/\b(412|409|PreconditionFailed|ConditionalRequestConflict)\b/.test(message)) {
+				throw new RemoteConflictError('remote_revision_mismatch');
+			}
+			throw error;
 		}
 	}
 

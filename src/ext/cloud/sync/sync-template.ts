@@ -67,6 +67,72 @@ export const syncSettingsSectionTemplate = `
 				</div>
 			</div>
 		</div>
+		<div class="sync-auto">
+			<h3 data-i18n="syncAutoHeading">Automatic sync</h3>
+			<div class="setting-item mod-horizontal">
+				<div class="setting-item-info">
+					<label data-i18n="syncSessionLabel">Session</label>
+					<div class="setting-item-description" id="sync-session-status">
+						Locked. The passphrase is only held in memory while the session is unlocked.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<button type="button" id="sync-unlock-btn" data-i18n="syncUnlock">Unlock</button>
+					<button type="button" id="sync-lock-btn" data-i18n="syncLock">Lock</button>
+				</div>
+			</div>
+			<div class="setting-item mod-horizontal mod-toggle">
+				<div class="setting-item-info">
+					<label for="sync-auto-enabled" data-i18n="syncAutoEnable">Enable automatic sync</label>
+					<div class="setting-item-description" data-i18n="syncAutoEnableDescription">
+						Sync automatically while the session is unlocked. Locking the session stops all automatic network access and decryption. The secret vault is never included.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<div class="checkbox-container">
+						<input type="checkbox" id="sync-auto-enabled" />
+					</div>
+				</div>
+			</div>
+			<div class="setting-item mod-horizontal mod-toggle">
+				<div class="setting-item-info">
+					<label for="sync-auto-startup" data-i18n="syncAutoStartup">Sync after startup</label>
+					<div class="setting-item-description" data-i18n="syncAutoStartupDescription">
+						Run one sync as soon as an unlocked session is opened.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<div class="checkbox-container">
+						<input type="checkbox" id="sync-auto-startup" />
+					</div>
+				</div>
+			</div>
+			<div class="setting-item mod-horizontal mod-toggle">
+				<div class="setting-item-info">
+					<label for="sync-auto-debounce" data-i18n="syncAutoDebounce">Sync after changes</label>
+					<div class="setting-item-description" data-i18n="syncAutoDebounceDescription">
+						Sync a few seconds after configuration changes settle.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<div class="checkbox-container">
+						<input type="checkbox" id="sync-auto-debounce" />
+					</div>
+				</div>
+			</div>
+			<div class="setting-item mod-horizontal">
+				<div class="setting-item-info">
+					<label for="sync-auto-interval" data-i18n="syncAutoInterval">Sync interval</label>
+					<div class="setting-item-description" data-i18n="syncAutoIntervalDescription">
+						Minutes between automatic syncs. Empty or 0 turns the timer off.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<input type="number" id="sync-auto-interval" min="0" max="1440" step="5" value="0" />
+				</div>
+			</div>
+			<div id="sync-auto-status" class="sync-action-status" role="status"></div>
+		</div>
 		<div class="sync-note" data-i18n="syncPassphraseWarning">
 			The passphrase is never stored or sent to the cloud. If you lose it, the synced file cannot be recovered.
 		</div>
@@ -94,6 +160,30 @@ export const syncSettingsSectionTemplate = `
 			<div id="sync-vault-list" class="sync-vault-list"></div>
 			<div id="sync-vault-empty" class="sync-vault-empty" data-i18n="syncVaultEmpty">
 				No provider or cloud target credentials are available.
+			</div>
+		</div>
+		<div class="sync-audit">
+			<h3 data-i18n="syncAuditHeading">Audit log</h3>
+			<div class="sync-note is-muted" data-i18n="syncAuditDescription">
+				Local record of recent sync attempts. It stores timestamps, revisions, changed sections, conflict counts, and error codes only — never passphrases or credentials.
+			</div>
+			<div class="sync-audit-actions">
+				<button type="button" id="sync-audit-refresh-btn" data-i18n="syncAuditRefresh">Refresh</button>
+				<button type="button" id="sync-audit-clear-btn" data-i18n="syncAuditClear">Clear</button>
+			</div>
+			<div id="sync-audit-list" class="sync-audit-list"></div>
+			<div id="sync-audit-empty" class="sync-vault-empty" data-i18n="syncAuditEmpty">
+				No sync activity has been recorded yet.
+			</div>
+		</div>
+		<div class="sync-devices">
+			<h3 data-i18n="syncDevicesHeading">Devices</h3>
+			<div class="sync-note is-muted" data-i18n="syncDevicesDescription">
+				Devices that have synced this configuration. This list is informational; a device cannot be revoked here.
+			</div>
+			<div id="sync-device-list" class="sync-device-list"></div>
+			<div id="sync-device-empty" class="sync-vault-empty" data-i18n="syncDevicesEmpty">
+				No devices have synced yet.
 			</div>
 		</div>
 		<div id="sync-action-status" class="sync-action-status" role="status"></div>
@@ -166,6 +256,7 @@ export const syncPreviewModalTemplate = `
 		<div class="modal-content">
 			<div id="sync-preview-summary" class="sync-preview-summary"></div>
 			<div id="sync-preview-details" class="sync-preview-details"></div>
+			<div id="sync-preview-conflicts" class="sync-preview-conflicts"></div>
 			<div id="sync-preview-status" class="sync-action-status is-error" role="status"></div>
 		</div>
 		<div class="modal-button-container">

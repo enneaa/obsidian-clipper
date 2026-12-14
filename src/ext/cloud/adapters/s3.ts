@@ -14,6 +14,15 @@ export const s3Target = makeRemoteTarget<S3Config>({
 	typeLabel: 'S3 Storage',
 	i18nPrefix: 'cloudS3',
 
+	// PutObject honours If-Match / If-None-Match, so stale writes fail with 412.
+	capabilities: {
+		download: true,
+		conditionalWrite: true,
+		preparePath: false,
+		maxFile: 5 * 1024 * 1024 * 1024,
+		revision: 'etag',
+	},
+
 	validate(config) {
 		if (!config.endpoint) return 'cloudS3ErrorEndpoint';
 		if (!config.bucket) return 'cloudS3ErrorBucket';

@@ -88,6 +88,18 @@ export interface VaultEnvelopeData {
 }
 
 /**
+ * Display-only record of a device that has synced this configuration. Names
+ * are derived from the browser/OS; no identifier beyond the sync device id and
+ * no credential is ever stored here.
+ */
+export interface SyncDeviceRecord {
+	id: string;
+	name: string;
+	lastSyncAt: string;
+	revision: number;
+}
+
+/**
  * Sync metadata added in schema v2. A v2 package without this block is still
  * accepted for manual imports, but sync refuses to read it.
  */
@@ -96,6 +108,8 @@ export interface MigrationSyncMetadata {
 	revision: number;
 	updatedAt: string;
 	tombstones: SyncTombstones;
+	/** Devices that have synced, including this one. Display only. */
+	devices?: SyncDeviceRecord[];
 }
 
 export interface MigrationPackage {
@@ -376,6 +390,25 @@ function sanitizeTemplate(value: unknown, includeIds = false): Partial<Template>
 	return template;
 }
 
+function parseDeviceRecords(value: unknown): SyncDeviceRecord[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const devices: SyncDeviceRecord[] = [];
+	for (const item of value) {
+		if (!isRecord(item)) continue;
+		const id = pickString(item, 'id');
+		const lastSyncAt = pickString(item, 'lastSyncAt');
+		const revision = pickNumber(item, 'revision');
+		if (!id || !lastSyncAt || revision === undefined) continue;
+		devices.push({
+			id,
+			name: pickString(item, 'name') || id,
+			lastSyncAt,
+			revision: Math.max(0, Math.floor(revision)),
+		});
+	}
+	return devices;
+}
+
 /**
  * Validate and normalize sync metadata. Returns undefined when the block is
  * missing or malformed so callers can decide whether that is fatal.
@@ -399,6 +432,8 @@ export function parseSyncMetadata(value: unknown): MigrationSyncMetadata | undef
 		: pickStringArray(tombstonesValue.vault);
 	if (tombstonesValue.vault !== undefined && !vaultTombstones) return undefined;
 
+	const devices = parseDeviceRecords(value.devices);
+
 	return {
 		deviceId,
 		revision,
@@ -408,6 +443,7 @@ export function parseSyncMetadata(value: unknown): MigrationSyncMetadata | undef
 			properties: propertyTombstones,
 			...(vaultTombstones ? { vault: vaultTombstones } : {}),
 		},
+		...(devices && devices.length > 0 ? { devices } : {}),
 	};
 }
 

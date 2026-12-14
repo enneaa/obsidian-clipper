@@ -109,9 +109,32 @@ describe('file-based cloud targets', () => {
 
 		if (syncSupported) {
 			expect(client.download).toBeTypeOf('function');
+			// Sync needs a revision token and a conditional write, otherwise it
+			// fails closed rather than overwriting a changed remote file.
+			expect(client.getFileRevision).toBeTypeOf('function');
+			expect(client.uploadIfUnchanged).toBeTypeOf('function');
+			expect(target.capabilities.download).toBe(true);
+			expect(target.capabilities.conditionalWrite).toBe(true);
+			expect(target.capabilities.revision).not.toBe('none');
+			expect(target.capabilities.maxFile).toBeGreaterThanOrEqual(0);
 		} else {
 			expect(client.download).toBeUndefined();
+			expect(client.getFileRevision).toBeUndefined();
+			expect(client.uploadIfUnchanged).toBeUndefined();
+			expect(target.capabilities).toMatchObject({
+				download: false,
+				conditionalWrite: false,
+				preparePath: false,
+				maxFile: 0,
+				revision: 'none',
+			});
 		}
+	});
+
+	test('only WebDAV can create missing parent folders', () => {
+		expect(webdavTarget.capabilities.preparePath).toBe(true);
+		expect(gitRepoTarget.capabilities.preparePath).toBe(false);
+		expect(s3Target.capabilities.preparePath).toBe(false);
 	});
 
 	test('TickTick remains the only task-based target', () => {

@@ -18,6 +18,20 @@ import { PropertyType, Template } from '../../../types/types';
 export type SyncSectionName = 'general' | 'reader' | 'interpreter' | 'properties' | 'templates';
 export type SyncSectionStatus = 'unchanged' | 'local' | 'remote' | 'merged';
 
+/** How a conflicting item is resolved. `merge` combines both sides field-wise. */
+export type SyncConflictResolution = 'local' | 'remote' | 'merge';
+
+export interface SyncConflictItem {
+	/** `${section}:${key}`; also the key used in the resolution map. */
+	id: string;
+	section: SyncSectionName;
+	/** Template id, property name, or the section name for a whole-section conflict. */
+	key: string;
+	/** Display label; the UI falls back to the section name when key === section. */
+	label: string;
+	defaultResolution: SyncConflictResolution;
+}
+
 export interface SyncSectionPreview {
 	section: SyncSectionName;
 	status: SyncSectionStatus;
@@ -40,6 +54,8 @@ export interface SyncPreview {
 	remoteExists: boolean;
 	updatedAt: string;
 	sections: SyncSectionPreview[];
+	/** Every item where both sides changed; each can be resolved individually. */
+	conflicts: SyncConflictItem[];
 	tombstones: SyncTombstones;
 	vault?: SyncVaultPreview;
 	hasChanges: boolean;
@@ -49,6 +65,11 @@ export interface MergeSyncOptions {
 	deviceId: string;
 	now: string;
 	remoteExists: boolean;
+	/**
+	 * Per-item conflict choices keyed by `SyncConflictItem.id`. Missing ids use
+	 * the default (newest side wins).
+	 */
+	resolutions?: Record<string, SyncConflictResolution>;
 }
 
 export interface MergeSyncResult {
@@ -92,10 +113,38 @@ function sectionChanged<T>(localValue: T | undefined, remoteValue: T | undefined
 	return !sameJson(localValue, remoteValue);
 }
 
+/**
+ * Combine two conflicting objects field-wise, preferring the local side and
+ * keeping remote-only fields. Non-object values fall back to the local value.
+ */
+export function mergeConflictValues<T>(localValue: T, remoteValue: T): T {
+	if (
+		localValue && remoteValue
+		&& typeof localValue === 'object' && typeof remoteValue === 'object'
+		&& !Array.isArray(localValue) && !Array.isArray(remoteValue)
+	) {
+		return { ...(remoteValue as object), ...(localValue as object) } as T;
+	}
+	return localValue;
+}
+
+function applyResolution<T>(
+	choice: SyncConflictResolution,
+	localValue: T,
+	remoteValue: T
+): { value: T; status: SyncSectionStatus } {
+	if (choice === 'remote') return { value: remoteValue, status: 'remote' };
+	if (choice === 'merge') return { value: mergeConflictValues(localValue, remoteValue), status: 'merged' };
+	return { value: localValue, status: 'local' };
+}
+
 function chooseSection<T>(
+	section: SyncSectionName,
 	localValue: T | undefined,
 	remoteValue: T | undefined,
-	localNewer: boolean
+	localNewer: boolean,
+	resolutions: Record<string, SyncConflictResolution>,
+	conflicts: SyncConflictItem[]
 ): { value: T | undefined; status: SyncSectionStatus; conflict: boolean } {
 	if (localValue === undefined && remoteValue === undefined) {
 		return { value: undefined, status: 'unchanged', conflict: false };
@@ -109,9 +158,13 @@ function chooseSection<T>(
 	if (remoteValue === undefined) {
 		return { value: localValue, status: 'local', conflict: false };
 	}
-	return localNewer
-		? { value: localValue, status: 'local', conflict: true }
-		: { value: remoteValue, status: 'remote', conflict: true };
+
+	const id = `${section}:${section}`;
+	const defaultResolution: SyncConflictResolution = localNewer ? 'local' : 'remote';
+	const choice = resolutions[id] || defaultResolution;
+	conflicts.push({ id, section, key: section, label: section, defaultResolution });
+	const resolved = applyResolution(choice, localValue, remoteValue);
+	return { value: resolved.value, status: resolved.status, conflict: true };
 }
 
 export function mergeSyncPackages(
@@ -129,9 +182,11 @@ export function mergeSyncPackages(
 		remoteExists ? remote?.sync?.tombstones : undefined);
 
 	const sections: SyncSectionPreview[] = [];
+	const conflicts: SyncConflictItem[] = [];
 	const data: MigrationPackageData = {};
+	const resolutions = options.resolutions || {};
 
-	const general = chooseSection(local.data.general, remoteExists ? remote?.data.general : undefined, localNewer);
+	const general = chooseSection('general', local.data.general, remoteExists ? remote?.data.general : undefined, localNewer, resolutions, conflicts);
 	if (general.value) data.general = general.value;
 	sections.push({
 		section: 'general',
@@ -142,7 +197,7 @@ export function mergeSyncPackages(
 		conflicts: general.conflict ? ['general'] : [],
 	});
 
-	const reader = chooseSection(local.data.reader, remoteExists ? remote?.data.reader : undefined, localNewer);
+	const reader = chooseSection('reader', local.data.reader, remoteExists ? remote?.data.reader : undefined, localNewer, resolutions, conflicts);
 	if (reader.value) data.reader = reader.value;
 	sections.push({
 		section: 'reader',
@@ -153,7 +208,7 @@ export function mergeSyncPackages(
 		conflicts: reader.conflict ? ['reader'] : [],
 	});
 
-	const interpreter = chooseSection(local.data.interpreter, remoteExists ? remote?.data.interpreter : undefined, localNewer);
+	const interpreter = chooseSection('interpreter', local.data.interpreter, remoteExists ? remote?.data.interpreter : undefined, localNewer, resolutions, conflicts);
 	if (interpreter.value) data.interpreter = interpreter.value;
 	sections.push({
 		section: 'interpreter',
@@ -186,10 +241,15 @@ export function mergeSyncPackages(
 		}
 		const remoteTemplate = remoteTemplateMap.get(template.id);
 		if (remoteTemplate && !sameJson(template, remoteTemplate)) {
-			const chosen = localNewer ? template : remoteTemplate;
-			mergedTemplates.push(chosen);
-			templateUpdated.push(template.name || template.id);
-			templateConflicts.push(template.name || template.id);
+			const label = template.name || template.id;
+			const id = `templates:${template.id}`;
+			const defaultResolution: SyncConflictResolution = localNewer ? 'local' : 'remote';
+			const choice = resolutions[id] || defaultResolution;
+			conflicts.push({ id, section: 'templates', key: template.id, label, defaultResolution });
+			const resolved = applyResolution(choice, template, remoteTemplate);
+			mergedTemplates.push(resolved.value);
+			templateUpdated.push(label);
+			templateConflicts.push(label);
 		} else {
 			mergedTemplates.push(template);
 		}
@@ -231,8 +291,18 @@ export function mergeSyncPackages(
 		}
 		const remoteProperty = remotePropertyMap.get(property.name);
 		if (remoteProperty && !sameJson(property, remoteProperty)) {
-			const chosen = localNewer ? property : remoteProperty;
-			mergedProperties.push(chosen);
+			const id = `properties:${property.name}`;
+			const defaultResolution: SyncConflictResolution = localNewer ? 'local' : 'remote';
+			const choice = resolutions[id] || defaultResolution;
+			conflicts.push({
+				id,
+				section: 'properties',
+				key: property.name,
+				label: property.name,
+				defaultResolution,
+			});
+			const resolved = applyResolution(choice, property, remoteProperty);
+			mergedProperties.push(resolved.value);
 			propertyUpdated.push(property.name);
 			propertyConflicts.push(property.name);
 		} else {
@@ -284,6 +354,7 @@ export function mergeSyncPackages(
 			remoteExists,
 			updatedAt: options.now,
 			sections,
+			conflicts,
 			tombstones,
 			hasChanges,
 		},

@@ -8,6 +8,7 @@
 import browser from '../../../utils/browser-polyfill';
 import { generateId } from '../adapters/base';
 import { MigrationPackage } from '../../../utils/migration-package';
+import { detectDeviceName } from './sync-devices';
 
 export const SYNC_SETTINGS_KEY = 'sync_settings';
 export const SYNC_BASELINE_KEY = 'sync_baseline';
@@ -20,6 +21,8 @@ export interface SyncSettings {
 	targetType: SyncTargetType | null;
 	targetId: string | null;
 	deviceId: string;
+	/** Display-only device name shown in the device list. */
+	deviceName: string;
 	lastSyncAt: string;
 	lastRevision: number;
 	lastStatus: SyncLastStatus;
@@ -37,6 +40,7 @@ function defaultSettings(): SyncSettings {
 		targetType: null,
 		targetId: null,
 		deviceId: generateId(),
+		deviceName: detectDeviceName(),
 		lastSyncAt: '',
 		lastRevision: 0,
 		lastStatus: 'never',
@@ -59,12 +63,13 @@ export async function loadSyncSettings(): Promise<SyncSettings> {
 		targetType: isSyncTargetType(raw.targetType) ? raw.targetType : null,
 		targetId: typeof raw.targetId === 'string' && raw.targetId ? raw.targetId : null,
 		deviceId: typeof raw.deviceId === 'string' && raw.deviceId ? raw.deviceId : defaults.deviceId,
+		deviceName: typeof raw.deviceName === 'string' && raw.deviceName ? raw.deviceName : defaults.deviceName,
 		lastSyncAt: typeof raw.lastSyncAt === 'string' ? raw.lastSyncAt : '',
 		lastRevision: typeof raw.lastRevision === 'number' && Number.isFinite(raw.lastRevision) ? raw.lastRevision : 0,
 		lastStatus: raw.lastStatus === 'success' || raw.lastStatus === 'failed' ? raw.lastStatus : 'never',
 	};
 
-	if (settings.deviceId !== raw.deviceId) {
+	if (settings.deviceId !== raw.deviceId || settings.deviceName !== raw.deviceName) {
 		await browser.storage.local.set({ [SYNC_SETTINGS_KEY]: settings });
 	}
 	return settings;

@@ -14,6 +14,16 @@ export const gitRepoTarget = makeRemoteTarget<GitRepoConfig>({
 	typeLabel: 'Git Repository',
 	i18nPrefix: 'cloudGitRepo',
 
+	// The contents API takes the previous blob SHA in the commit body, so a
+	// stale write is rejected by the server instead of overwriting.
+	capabilities: {
+		download: true,
+		conditionalWrite: true,
+		preparePath: false,
+		maxFile: 25 * 1024 * 1024,
+		revision: 'git-sha',
+	},
+
 	validate(config) {
 		if (!config.provider) return 'cloudGitRepoErrorProvider';
 		if (!config.owner) return 'cloudGitRepoErrorOwner';

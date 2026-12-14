@@ -85,6 +85,52 @@ export interface CreateTaskInput {
 	content: string;
 }
 
+/**
+ * Capabilities a target declares about the file operations configuration sync
+ * depends on. A target that cannot report a revision and refuse a stale write
+ * is never used for sync: the engine fails closed instead of overwriting.
+ */
+export interface RemoteTargetCapabilities {
+	/** Can read the remote file back. */
+	download: boolean;
+	/** Can write only when the remote revision still matches. */
+	conditionalWrite: boolean;
+	/** Can create missing parent folders before writing. */
+	preparePath: boolean;
+	/** Maximum accepted payload size in bytes; 0 means no declared limit. */
+	maxFile: number;
+	/** Kind of revision token the backend reports. */
+	revision: 'git-sha' | 'etag' | 'none';
+}
+
+/** Capability set for targets that only append notes and cannot transport sync. */
+export const NO_FILE_CAPABILITIES: RemoteTargetCapabilities = {
+	download: false,
+	conditionalWrite: false,
+	preparePath: false,
+	maxFile: 0,
+	revision: 'none',
+};
+
+/** Current revision of a remote file. */
+export interface RemoteFileRevision {
+	/** Opaque precondition token: Git blob SHA or HTTP/S3 ETag. Empty when unavailable. */
+	token: string;
+	/** Size in bytes, or -1 when the backend does not report it. */
+	size: number;
+}
+
+/**
+ * Raised when a conditional write is refused because the remote file changed
+ * after it was read. Callers must re-read and merge instead of retrying.
+ */
+export class RemoteConflictError extends Error {
+	constructor(message = 'remote_revision_changed') {
+		super(message);
+		this.name = 'RemoteConflictError';
+	}
+}
+
 // Remote client interface - all clients must implement this
 export interface RemoteClient {
 	upload(path: string, content: string, mode: UploadMode): Promise<void>;
@@ -98,6 +144,13 @@ export interface RemoteClient {
 	download?(path: string): Promise<string | null>;
 	// Optional hook to make sure the parent folder exists before writing.
 	preparePath?(path: string): Promise<void>;
+	// Optimistic concurrency: read the current revision without the body.
+	// Returns null when the file does not exist.
+	getFileRevision?(path: string): Promise<RemoteFileRevision | null>;
+	// Write only when the remote revision still equals `expectedToken`
+	// (null means "the file must not exist yet"). Must throw
+	// RemoteConflictError when the precondition fails.
+	uploadIfUnchanged?(path: string, content: string, expectedToken: string | null): Promise<void>;
 }
 
 // Remote target interface - all adapters must implement this
@@ -108,6 +161,7 @@ export interface RemoteTarget {
  readonly storageKey: string;
  readonly activeIdKey: string;
  readonly secretPrefix: string;
+ readonly capabilities: RemoteTargetCapabilities;
 
  // CRUD operations
  list(): Promise<CloudTarget[]>;
@@ -130,6 +184,8 @@ export interface TargetSchema<T extends CloudTarget> {
 	secretPrefix: string;
 	typeLabel: string;
 	i18nPrefix: string;
+	/** Defaults to NO_FILE_CAPABILITIES, i.e. not usable for configuration sync. */
+	capabilities?: Partial<RemoteTargetCapabilities>;
 	validate(config: T): string | null;
 	createClient(config: T, secret: string): RemoteClient;
 }

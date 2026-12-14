@@ -244,4 +244,127 @@ export const cloudStyles = `
 	color: var(--text-warning);
 }
 
+.sync-auto,
+.sync-audit,
+.sync-devices {
+	margin-top: 1.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.sync-auto h3,
+.sync-audit h3,
+.sync-devices h3 {
+	margin: 0 0 0.5rem;
+	font-size: var(--font-ui-medium);
+}
+
+.sync-audit-actions {
+	display: flex;
+	gap: 0.5rem;
+	margin: 0.5rem 0;
+}
+
+.sync-audit-list,
+.sync-device-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	max-height: 18rem;
+	overflow-y: auto;
+}
+
+.sync-audit-entry,
+.sync-device-item {
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-smaller);
+}
+
+.sync-audit-entry-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.sync-audit-time {
+	color: var(--text-muted);
+}
+
+.sync-audit-status {
+	font-weight: 600;
+}
+
+.sync-audit-status.is-success {
+	color: var(--text-accent);
+}
+
+.sync-audit-status.is-failed {
+	color: var(--text-error);
+}
+
+.sync-audit-status.is-conflict {
+	color: var(--text-warning);
+}
+
+.sync-audit-trigger,
+.sync-audit-detail,
+.sync-device-meta {
+	color: var(--text-muted);
+}
+
+.sync-audit-detail {
+	margin-top: 0.125rem;
+}
+
+.sync-device-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.sync-device-name {
+	color: var(--text-normal);
+}
+
+.sync-device-name.is-current {
+	font-weight: 600;
+}
+
+.sync-preview-conflicts {
+	margin-top: 1rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.sync-preview-conflicts h3 {
+	margin: 0 0 0.25rem;
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.sync-conflict-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-top: 0.35rem;
+}
+
+.sync-conflict-label {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sync-conflict-row select {
+	flex: 0 0 auto;
+}
+
 `;

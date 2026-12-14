@@ -17,7 +17,7 @@ import {
 } from '../../../utils/migration-package';
 import { generalSettings, loadSettings } from '../../../utils/storage-utils';
 import { templates } from '../../../managers/template-manager';
-import { RemoteClient, RemoteTarget } from '../types';
+import { RemoteClient, RemoteConflictError, RemoteTarget, RemoteTargetCapabilities } from '../types';
 import { Template } from '../../../types/types';
 import { gitRepoTarget } from '../adapters/git-repo';
 import { webdavTarget } from '../adapters/webdav';
@@ -31,7 +31,19 @@ import {
 	saveSyncBaseline,
 	saveSyncSettings,
 } from './sync-settings';
-import { computeLocalTombstones, mergeSyncPackages, stableStringify, SyncPreview } from './sync-merge';
+import {
+	SyncConflictResolution,
+	SyncPreview,
+	computeLocalTombstones,
+	mergeSyncPackages,
+	stableStringify,
+} from './sync-merge';
+import {
+	SyncAuditTrigger,
+	appendSyncAudit,
+	changedSections,
+} from './sync-audit';
+import { mergeDeviceRecords, loadDeviceRecords, saveDeviceRecords, withSelfDevice } from './sync-devices';
 import {
 	VaultItem,
 	applyVaultSecrets,
@@ -53,9 +65,12 @@ export type SyncErrorCode =
 	| 'disabled'
 	| 'not_configured'
 	| 'unsupported_target'
+	| 'unsupported_capability'
 	| 'passphrase_required'
 	| 'wrong_passphrase'
 	| 'network'
+	| 'remote_changed'
+	| 'file_too_large'
 	| 'invalid_remote'
 	| 'future_version'
 	| 'invalid_state'
@@ -84,12 +99,26 @@ export interface SyncApplyResult {
 
 interface PendingSync {
 	client: RemoteClient;
+	capabilities: RemoteTargetCapabilities;
 	merged: MigrationPackage;
 	preview: SyncPreview;
 	settings: SyncSettings;
 	encryptPassphrase: string;
+	/** Revision token read before the merge; the write must still match it. */
+	remoteRevision: string | null;
+	trigger: SyncAuditTrigger;
+	/** Inputs kept so conflict choices can be applied without another download. */
+	mergeInput: {
+		local: MigrationPackage;
+		remote: MigrationPackage | undefined;
+		deviceId: string;
+		now: string;
+		remoteExists: boolean;
+	};
+	/** `passthrough` keeps the remote vault untouched during automatic sync. */
 	vault: {
-		enabled: boolean;
+		mode: 'disabled' | 'enabled' | 'passthrough';
+		envelope?: MigrationPackage['vault'];
 		items: VaultItem[];
 		toApply: VaultItem[];
 		revoked: string[];
@@ -118,7 +147,12 @@ export async function getSyncTargetOptions(): Promise<SyncTargetOption[]> {
 	return options;
 }
 
-async function resolveSyncClient(settings: SyncSettings): Promise<RemoteClient> {
+interface ResolvedSyncClient {
+	client: RemoteClient;
+	capabilities: RemoteTargetCapabilities;
+}
+
+async function resolveSyncClient(settings: SyncSettings): Promise<ResolvedSyncClient> {
 	if (!settings.enabled) throw new SyncError('disabled');
 	if (!settings.targetType || !settings.targetId) throw new SyncError('not_configured');
 
@@ -131,10 +165,23 @@ async function resolveSyncClient(settings: SyncSettings): Promise<RemoteClient> 
 
 	const secret = await getSecret(adapter.secretPrefix, config.id);
 	const client = adapter.createClient(config, secret);
+	const capabilities = adapter.capabilities;
+
 	if (typeof client.download !== 'function') {
 		throw new SyncError('unsupported_target');
 	}
-	return client;
+	// Fail closed: without a revision token and a conditional write the engine
+	// cannot prove the remote is unchanged, so it refuses to write at all.
+	if (
+		!capabilities.download
+		|| !capabilities.conditionalWrite
+		|| typeof client.getFileRevision !== 'function'
+		|| typeof client.uploadIfUnchanged !== 'function'
+	) {
+		throw new SyncError('unsupported_capability');
+	}
+
+	return { client, capabilities };
 }
 
 async function buildLocalSyncPackage(
@@ -215,89 +262,180 @@ async function readRemotePackage(client: RemoteClient, passphrase: string): Prom
 	return remotePackage;
 }
 
+export interface PrepareSyncOptions {
+	decryptPassphrase: string;
+	encryptPassphrase?: string;
+	/**
+	 * Automatic sync runs without a preview, so it must never decrypt or upload
+	 * secrets. When false the remote vault envelope is passed through untouched.
+	 */
+	includeVault?: boolean;
+	trigger?: SyncAuditTrigger;
+}
+
 /**
  * Read the remote file and produce a merge preview. No local or remote state
  * is modified, so cancelling is always safe.
  */
-export async function prepareSync(options: {
-	decryptPassphrase: string;
-	encryptPassphrase?: string;
-}): Promise<SyncPreview> {
+export async function prepareSync(options: PrepareSyncOptions): Promise<SyncPreview> {
 	if (!options.decryptPassphrase) throw new SyncError('passphrase_required');
 
-	pendingSync = null;
-	const settings = await loadSyncSettings();
-	const client = await resolveSyncClient(settings);
-	const baseline = await loadSyncBaseline();
-	const now = new Date().toISOString();
-	const local = await buildLocalSyncPackage(settings, baseline, now);
-	const remote = await readRemotePackage(client, options.decryptPassphrase);
+	const trigger = options.trigger || 'manual';
+	const includeVault = options.includeVault !== false;
 
-	const merged = mergeSyncPackages(local, remote, {
-		deviceId: settings.deviceId,
-		now,
-		remoteExists: Boolean(remote),
+	pendingSync = null;
+	try {
+		const settings = await loadSyncSettings();
+		const { client, capabilities } = await resolveSyncClient(settings);
+
+		// Record the remote revision before reading the body so the later write
+		// can prove the file did not move underneath the merge.
+		let revision: Awaited<ReturnType<NonNullable<RemoteClient['getFileRevision']>>>;
+		try {
+			revision = await client.getFileRevision!(SYNC_FILE_PATH);
+		} catch (error) {
+			throw new SyncError('network', error instanceof Error ? error.message : undefined);
+		}
+		if (revision && !revision.token) {
+			// The backend claims conditional writes but reported no token.
+			throw new SyncError('unsupported_capability');
+		}
+
+		const baseline = await loadSyncBaseline();
+		const now = new Date().toISOString();
+		const local = await buildLocalSyncPackage(settings, baseline, now);
+		const remote = await readRemotePackage(client, options.decryptPassphrase);
+
+		if (Boolean(revision) !== Boolean(remote)) {
+			// The file appeared or disappeared between the HEAD and the GET.
+			throw new SyncError('remote_changed');
+		}
+
+		const merged = mergeSyncPackages(local, remote, {
+			deviceId: settings.deviceId,
+			now,
+			remoteExists: Boolean(remote),
+		});
+
+		const vaultSettings = await loadVaultSettings();
+		let vaultItems: VaultItem[] = [];
+		let vaultToApply: VaultItem[] = [];
+		let vaultRemoved: string[] = [];
+		let vaultMode: PendingSync['vault']['mode'] = 'disabled';
+
+		if (!includeVault) {
+			// Automatic sync never sees secret plaintext: keep the ciphertext
+			// that is already on the target instead of re-encrypting or deleting it.
+			vaultMode = remote?.vault ? 'passthrough' : 'disabled';
+			merged.preview.vault = { enabled: false, items: [], removed: [] };
+		} else if (vaultSettings.enabled) {
+			vaultMode = 'enabled';
+			const remoteVaultItems = await readRemoteVault(remote, options.decryptPassphrase);
+			const localVaultItems = await collectVaultItems(vaultSettings.items, settings);
+			// The transport target must never be written into the vault. Treat it
+			// as revoked even if it was opted in before the user selected it.
+			const transportKey = settings.targetType && settings.targetId
+				? cloudTargetVaultKey(settings.targetType, settings.targetId)
+				: null;
+			const revoked = transportKey
+				? [...new Set([...vaultSettings.revoked, transportKey])]
+				: vaultSettings.revoked;
+			const vaultMerge = mergeVaultItems({
+				enabled: true,
+				localEnabled: vaultSettings.items,
+				localItems: localVaultItems,
+				remoteItems: remoteVaultItems,
+				revoked,
+				remoteTombstones: remote?.sync?.tombstones.vault,
+			});
+			vaultItems = vaultMerge.items;
+			vaultToApply = vaultMerge.toApply;
+			vaultRemoved = vaultMerge.removed;
+
+			const tombstones = merged.package.sync?.tombstones || { templates: [], properties: [] };
+			if (tombstones) {
+				tombstones.vault = [...new Set([...(tombstones.vault || []), ...revoked])];
+			}
+
+			merged.preview.vault = {
+				enabled: true,
+				items: vaultItems.map(item => item.key),
+				removed: vaultRemoved,
+			};
+			if (stableStringify(vaultItems) !== stableStringify(remoteVaultItems)) {
+				merged.preview.hasChanges = true;
+			}
+		} else {
+			merged.preview.vault = { enabled: false, items: [], removed: [] };
+		}
+
+		pendingSync = {
+			client,
+			capabilities,
+			merged: merged.package,
+			preview: merged.preview,
+			settings,
+			encryptPassphrase: options.encryptPassphrase || options.decryptPassphrase,
+			remoteRevision: revision?.token || null,
+			mergeInput: {
+				local,
+				remote,
+				deviceId: settings.deviceId,
+				now,
+				remoteExists: Boolean(remote),
+			},
+			trigger,
+			vault: {
+				mode: vaultMode,
+				envelope: remote?.vault,
+				items: vaultItems,
+				toApply: vaultToApply,
+				revoked: vaultSettings.revoked,
+			},
+		};
+
+		return merged.preview;
+	} catch (error) {
+		await appendSyncAudit({
+			trigger,
+			status: 'failed',
+			error: error instanceof SyncError ? error.code : 'unknown',
+		});
+		throw error;
+	}
+}
+
+/**
+ * Re-run the merge with per-item conflict choices. The remote file is not
+ * downloaded again; the same recorded revision is used by the write guard.
+ */
+export async function resolvePendingSyncConflicts(
+	resolutions: Record<string, SyncConflictResolution>
+): Promise<SyncPreview> {
+	if (!pendingSync) throw new SyncError('invalid_state');
+	const pending = pendingSync;
+
+	const merged = mergeSyncPackages(pending.mergeInput.local, pending.mergeInput.remote, {
+		deviceId: pending.mergeInput.deviceId,
+		now: pending.mergeInput.now,
+		remoteExists: pending.mergeInput.remoteExists,
+		resolutions,
 	});
 
-	const vaultSettings = await loadVaultSettings();
-	let vaultItems: VaultItem[] = [];
-	let vaultToApply: VaultItem[] = [];
-	let vaultRemoved: string[] = [];
-
-	if (vaultSettings.enabled) {
-		const remoteVaultItems = await readRemoteVault(remote, options.decryptPassphrase);
-		const localVaultItems = await collectVaultItems(vaultSettings.items, settings);
-		// The transport target must never be written into the vault. Treat it
-		// as revoked even if it was opted in before the user selected it.
-		const transportKey = settings.targetType && settings.targetId
-			? cloudTargetVaultKey(settings.targetType, settings.targetId)
-			: null;
-		const revoked = transportKey
-			? [...new Set([...vaultSettings.revoked, transportKey])]
-			: vaultSettings.revoked;
-		const vaultMerge = mergeVaultItems({
-			enabled: true,
-			localEnabled: vaultSettings.items,
-			localItems: localVaultItems,
-			remoteItems: remoteVaultItems,
-			revoked,
-			remoteTombstones: remote?.sync?.tombstones.vault,
-		});
-		vaultItems = vaultMerge.items;
-		vaultToApply = vaultMerge.toApply;
-		vaultRemoved = vaultMerge.removed;
-
-		const tombstones = merged.package.sync?.tombstones || { templates: [], properties: [] };
-		if (tombstones) {
-			tombstones.vault = [...new Set([...(tombstones.vault || []), ...revoked])];
-		}
-
-		merged.preview.vault = {
-			enabled: true,
-			items: vaultItems.map(item => item.key),
-			removed: vaultRemoved,
-		};
-		if (stableStringify(vaultItems) !== stableStringify(remoteVaultItems)) {
+	if (pending.preview.vault) {
+		merged.preview.vault = pending.preview.vault;
+		if (pending.preview.vault.enabled
+			&& (pending.preview.vault.items.length > 0 || pending.preview.vault.removed.length > 0)) {
 			merged.preview.hasChanges = true;
 		}
-	} else {
-		merged.preview.vault = { enabled: false, items: [], removed: [] };
 	}
 
-	pendingSync = {
-		client,
-		merged: merged.package,
-		preview: merged.preview,
-		settings,
-		encryptPassphrase: options.encryptPassphrase || options.decryptPassphrase,
-		vault: {
-			enabled: vaultSettings.enabled,
-			items: vaultItems,
-			toApply: vaultToApply,
-			revoked: vaultSettings.revoked,
-		},
-	};
+	const vaultTombstones = pending.merged.sync?.tombstones.vault;
+	if (vaultTombstones && merged.package.sync) {
+		merged.package.sync.tombstones.vault = vaultTombstones;
+	}
 
+	pendingSync = { ...pending, merged: merged.package, preview: merged.preview };
 	return merged.preview;
 }
 
@@ -427,50 +565,109 @@ async function writeLocalPackage(migrationPackage: MigrationPackage): Promise<vo
 /**
  * Write the merged package to the remote target and then locally. The remote
  * write happens first so a network failure never changes local configuration.
+ *
+ * The write is conditional: the revision recorded before the merge must still
+ * be the current one, and the backend enforces the same precondition. If the
+ * remote moved, nothing is written and the caller must re-read and merge.
  */
 export async function applyPendingSync(): Promise<SyncApplyResult> {
 	if (!pendingSync) throw new SyncError('invalid_state');
-	const { client, merged, preview, settings, encryptPassphrase, vault } = pendingSync;
+	const {
+		client,
+		capabilities,
+		merged,
+		preview,
+		settings,
+		encryptPassphrase,
+		vault,
+		remoteRevision,
+		trigger,
+	} = pendingSync;
 
-	if (vault.enabled && vault.items.length > 0) {
+	const fail = async (code: SyncErrorCode, options: { network?: boolean } = {}): Promise<never> => {
+		pendingSync = null;
+		if (options.network) {
+			await saveSyncSettings({ lastStatus: 'failed' });
+		}
+		await appendSyncAudit({ trigger, status: 'failed', revision: preview.revision, error: code });
+		throw new SyncError(code);
+	};
+
+	// 1. Re-check the revision. The conditional write below is the real guard;
+	//    this pre-check turns a race into a clear "remote changed" result.
+	let currentToken: string;
+	try {
+		const current = await client.getFileRevision!(SYNC_FILE_PATH);
+		currentToken = current?.token || '';
+	} catch {
+		return fail('network', { network: true });
+	}
+	if (currentToken !== (remoteRevision || '')) {
+		return fail('remote_changed');
+	}
+
+	// 2. Publish this device's sync record alongside the merged package.
+	const syncedAt = new Date().toISOString();
+	const revision = merged.sync?.revision || preview.revision;
+	const knownDevices = mergeDeviceRecords(
+		await loadDeviceRecords(),
+		pendingSync.mergeInput.remote?.sync?.devices || []
+	);
+	const devices = withSelfDevice(knownDevices, {
+		id: settings.deviceId,
+		name: settings.deviceName,
+		lastSyncAt: syncedAt,
+		revision,
+	});
+	if (merged.sync) {
+		merged.sync.devices = devices;
+	}
+
+	// 3. Vault: encrypt opt-in items, pass through existing ciphertext during
+	//    automatic sync, or drop the block when the vault is off.
+	if (vault.mode === 'enabled' && vault.items.length > 0) {
 		try {
 			merged.vault = await encryptVaultItems(vault.items, encryptPassphrase);
-		} catch (error) {
-			pendingSync = null;
-			throw new SyncError('encryption_failed', error instanceof Error ? error.message : undefined);
+		} catch {
+			return fail('encryption_failed');
 		}
+	} else if (vault.mode === 'passthrough' && vault.envelope) {
+		merged.vault = vault.envelope;
 	} else {
 		delete merged.vault;
 	}
 
-	let envelope;
+	let payload: string;
 	try {
-		envelope = await encryptSyncPayload(JSON.stringify(merged), encryptPassphrase);
-	} catch (error) {
-		pendingSync = null;
-		throw new SyncError('encryption_failed', error instanceof Error ? error.message : undefined);
+		payload = JSON.stringify(await encryptSyncPayload(JSON.stringify(merged), encryptPassphrase));
+	} catch {
+		return fail('encryption_failed');
 	}
 
+	if (capabilities.maxFile > 0 && payload.length > capabilities.maxFile) {
+		return fail('file_too_large');
+	}
+
+	// 4. Conditional remote write: never overwrite a file that changed.
 	try {
-		if (typeof client.preparePath === 'function') {
+		if (capabilities.preparePath && typeof client.preparePath === 'function') {
 			await client.preparePath(SYNC_FILE_PATH);
 		}
-		await client.upload(SYNC_FILE_PATH, JSON.stringify(envelope), 'overwrite');
+		await client.uploadIfUnchanged!(SYNC_FILE_PATH, payload, remoteRevision);
 	} catch (error) {
-		pendingSync = null;
-		await saveSyncSettings({ lastStatus: 'failed' });
-		throw new SyncError('network', error instanceof Error ? error.message : undefined);
+		if (error instanceof RemoteConflictError) {
+			return fail('remote_changed');
+		}
+		return fail('network', { network: true });
 	}
 
 	try {
 		await writeLocalPackage(merged);
-	} catch (error) {
-		pendingSync = null;
-		await saveSyncSettings({ lastStatus: 'failed' });
-		throw new SyncError('apply_failed', error instanceof Error ? error.message : undefined);
+	} catch {
+		return fail('apply_failed', { network: true });
 	}
 
-	if (vault.enabled) {
+	if (vault.mode === 'enabled') {
 		try {
 			await applyVaultSecrets(vault.toApply, settings);
 			await clearVaultRevocations(vault.revoked);
@@ -479,16 +676,25 @@ export async function applyPendingSync(): Promise<SyncApplyResult> {
 		}
 	}
 
+	await saveDeviceRecords(devices);
 	await saveSyncBaseline({ ...merged, vault: undefined });
 	await saveSyncSettings({
 		lastSyncAt: preview.updatedAt,
-		lastRevision: merged.sync?.revision || preview.revision,
+		lastRevision: revision,
 		lastStatus: 'success',
 	});
 	pendingSync = null;
 
+	await appendSyncAudit({
+		trigger,
+		status: 'success',
+		revision,
+		sections: changedSections(preview.sections),
+		conflicts: preview.conflicts.length,
+	});
+
 	return {
-		revision: merged.sync?.revision || preview.revision,
+		revision,
 		updatedAt: preview.updatedAt,
 		preview,
 	};
