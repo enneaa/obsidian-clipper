@@ -114,6 +114,58 @@ describe('template directory UI', () => {
 		expect(filtered.length).toBe(1);
 		expect(filtered[0].textContent).toContain('Recipe');
 	});
+
+	it('shows installed badges from persisted install state', async () => {
+		const polyfill = (await import('../utils/browser-polyfill')).default;
+		const local = polyfill.storage.local as unknown as { get: unknown; set: unknown };
+		const originalGet = local.get;
+		const originalSet = local.set;
+		const storage: Record<string, unknown> = {
+			template_directory_installs: {
+				article: { installedAt: 1, templateId: 'template-1', name: 'Article' },
+			},
+		};
+
+		local.get = async (key?: string | string[]) => {
+			if (typeof key === 'string') return { [key]: storage[key] };
+			if (Array.isArray(key)) return Object.fromEntries(key.map(item => [item, storage[item]]));
+			return { ...storage };
+		};
+		local.set = async (items: Record<string, unknown>) => {
+			Object.assign(storage, items);
+		};
+
+		try {
+			document.body.innerHTML = `
+				<button type="button" id="template-directory-btn"></button>
+				<div id="template-directory-modal" class="modal-container">
+					<div class="modal-bg"></div>
+					<div class="modal">
+						<div id="template-directory-source-status"></div>
+						<input type="text" id="template-directory-search" />
+						<button type="button" id="template-directory-refresh-btn"></button>
+						<ul id="template-directory-list"></ul>
+						<div id="template-directory-preview"></div>
+						<button type="button" id="template-directory-close-btn"></button>
+					</div>
+				</div>`;
+
+			initializeTemplateDirectory();
+			await openTemplateDirectoryModal();
+
+			const installedItem = document.querySelector('.template-directory-item[data-id="article"]');
+			expect(installedItem?.getAttribute('data-install-state')).toBe('installed');
+			expect(installedItem?.textContent).toContain('Installed');
+
+			const installBtn = document.querySelector('.template-directory-install-btn') as HTMLButtonElement;
+			expect(installBtn.disabled).toBe(true);
+			expect(installBtn.textContent).toBe('Installed');
+			expect(document.getElementById('template-directory-source-status')?.textContent).toBeTruthy();
+		} finally {
+			local.get = originalGet;
+			local.set = originalSet;
+		}
+	});
 });
 
 describe('template directory installation', () => {
@@ -184,6 +236,11 @@ describe('template directory installation', () => {
 			const installedTemplates = manager.templates as typeof existing[];
 			expect(installedTemplates.filter(template => template.name === 'Article')).toHaveLength(1);
 			expect(installedTemplates.some(template => template.name === 'Article (1)')).toBe(true);
+
+			const reinstalled = await directory.installDirectoryTemplate(entry, 'en');
+			expect(processImportedTemplate).toHaveBeenCalledTimes(2);
+			expect(reinstalled.name).toBe('Article (2)');
+			expect(installedTemplates.filter(template => template.name === 'Article')).toHaveLength(1);
 		} finally {
 			vi.doUnmock('../utils/import-export');
 			vi.doUnmock('./template-ui');

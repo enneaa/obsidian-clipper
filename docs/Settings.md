@@ -49,6 +49,11 @@ Hotkeys let you open Web Clipper, start a quick clip, or toggle the highlighter 
 - **Export migration package** — download a versioned package with templates, properties, reader, interpreter, and general settings. Cloud/Chat configuration, history, statistics, and secrets such as API keys are not included.
 - **Import migration package** — preview what will be added or overwritten, then confirm. Templates are added as new copies with de-duplicated names; settings are overwritten. Packages from older schema versions are migrated, while packages from a newer version are rejected. Schema v2 packages include sync metadata, and older versions of Web Clipper refuse them instead of importing them silently. If the import fails, your existing configuration is left unchanged.
 
+### Template directory
+
+- **Directory URL** — optional JSON directory used by [[Templates#Browse the template directory|Template directory]]. Leave it empty to use the directory bundled with the extension. The URL must use HTTPS on an allowed host. The directory is cached, so it keeps working offline, and refreshes use an ETag to avoid re-downloading an unchanged file.
+- **Public key** — optional ECDSA P-256 public key in base64 or PEM. When set, every entry must carry a valid signature or it is skipped. When empty, remote entries are marked **Unsigned** in the directory.
+
 ## Reader
 
 The Reader section previews the reading view and opens [[Reader|Reader]] in a new tab. Reader settings include fonts, typography, themes, image behavior, transcript behavior, and custom CSS. See [[Reader]] for details.

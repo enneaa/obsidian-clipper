@@ -1139,11 +1139,26 @@
 	"templateDirectoryInstallSuccess": {
 		"message": "已安装「$1」。"
 	},
+	"templateDirectoryInstallUpdate": {
+		"message": "安装更新"
+	},
 	"templateDirectoryInvalid": {
 		"message": "该模板无效，无法安装。"
 	},
 	"templateDirectoryNoTriggers": {
 		"message": "任意页面"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "公钥"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "可选的 ECDSA P-256 公钥，base64 或 PEM 格式。未设置时，远程目录会标记为未签名。"
+	},
+	"templateDirectoryRefresh": {
+		"message": "刷新目录"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "正在刷新…"
 	},
 	"templateDirectorySearch": {
 		"message": "搜索模板"
@@ -1151,11 +1166,76 @@
 	"templateDirectorySelect": {
 		"message": "选择一个模板查看详情。"
 	},
+	"templateDirectorySettings": {
+		"message": "模板目录"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "使用远程模板目录代替内置目录。URL 留空则使用内置目录。URL 必须使用 HTTPS，且主机在允许列表中。"
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "签名"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "未签名"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "该目录未签名，模板仅通过校验和验证。"
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "已签名"
+	},
 	"templateDirectorySource": {
 		"message": "来源"
 	},
+	"templateDirectoryStatusBundled": {
+		"message": "内置目录"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "缓存目录"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "无法下载目录，正在显示上次保存的副本。"
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "目录内容无效，正在显示内置目录。"
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "目录 URL 必须使用 HTTPS 且主机在允许列表中，正在显示内置目录。"
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "该目录需要更高版本的 Web Clipper，正在显示内置目录。"
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "当前离线，正在显示上次保存的副本。"
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "远程目录"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "部分模板未通过校验，已跳过（$1 个）。",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
 	"templateDirectoryTriggers": {
 		"message": "触发条件"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "有可用更新"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "有更新版本可用。安装会新增一个副本，不会覆盖当前模板。"
+	},
+	"templateDirectoryUrl": {
+		"message": "目录 URL"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "可选的 JSON 目录。列表会被缓存，离线时仍可使用。条目会校验校验和；设置公钥后还会校验签名。"
+	},
+	"templateDirectoryVersion": {
+		"message": "版本"
 	},
 	"templateErrorCount": {
 		"message": "你的模板中有一个错误。"

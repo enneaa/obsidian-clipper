@@ -31,9 +31,33 @@ Web Clipper includes a small curated template directory that you can browse with
 3. Search or select a template to preview its name, description, source, and [[#Automatically trigger a template|triggers]].
 4. Click **Install** to add it to your templates.
 
-Installed templates use the same import pipeline as JSON files: a new template is created with a unique name, so templates you already have are never overwritten. Installed templates are not updated automatically; install a newer version yourself if you want to replace one.
+Installed templates use the same import pipeline as JSON files: a new template is created with a unique name, so templates you already have are never overwritten. Installed templates are not updated automatically; the directory only shows when an update is available, and installing it adds another new copy.
 
-The built-in directory includes Article, Read later, YouTube video, IMDb title, Recipe, and Book. It is bundled with the extension, so no network access or extra permissions are required. Downloading templates from a remote directory is not supported yet.
+The built-in directory includes Article, Read later, YouTube video, IMDb title, Recipe, and Book. It is bundled with the extension, so no network access or extra permissions are required.
+
+### Remote template directory
+
+You can point the directory at a remote JSON file instead of the bundled directory.
+
+1. Open **[[Settings]]** → **General** → **Template directory**.
+2. Enter the **Directory URL**. It must use HTTPS on an allowed host: `obsidian.md`, `github.com`, `github.io`, `raw.githubusercontent.com`, `cdn.jsdelivr.net`, `gitlab.com`, or `gitlab.io` (subdomains included). Leave the URL empty to use the bundled directory.
+3. Optionally paste an **ECDSA P-256 public key** in base64 or PEM to require signed entries.
+
+The directory file uses `schemaVersion` 1 or 2. Schema 2 adds `version`, `checksum`, `signature`, and `minAppVersion` to each template, and optionally `id`, `version`, and `minAppVersion` at the top level. The canonical entry payload covered by `checksum` and `signature` is the key-sorted JSON of:
+
+```json
+{ "id": "…", "version": "…", "minAppVersion": "…", "name": { "en": "…" }, "description": { "en": "…" }, "source": { "name": "…", "url": "…" }, "template": { } }
+```
+
+`checksum` is the lowercase hex SHA-256 of that payload, and `signature` is the base64 ECDSA P-256 signature over the same UTF-8 bytes.
+
+What the directory does with a remote file:
+
+- **Checksums** are mandatory for schema 2 entries, and entries whose checksum does not match are skipped.
+- **Signatures** are checked when a public key is configured; entries without a valid signature are skipped. Without a public key, remote entries are marked **Unsigned** in the directory.
+- **Kill switch** — entries that require a newer Web Clipper than the installed version are hidden. A top-level `minAppVersion` disables the whole directory and falls back to the bundled one.
+- **Cache and offline** — the response is cached with its ETag. When the request fails or you are offline, the last saved copy is used; without a cache the bundled directory is used.
+- Use the **refresh** button in the directory to fetch it again. Disallowed URLs are rejected without making a request.
 
 ## Template settings
 

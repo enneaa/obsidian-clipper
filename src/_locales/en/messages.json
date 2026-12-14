@@ -1139,11 +1139,26 @@
 	"templateDirectoryInstallSuccess": {
 		"message": "Installed “$1”."
 	},
+	"templateDirectoryInstallUpdate": {
+		"message": "Install update"
+	},
 	"templateDirectoryInvalid": {
 		"message": "This template is invalid and cannot be installed."
 	},
 	"templateDirectoryNoTriggers": {
 		"message": "Any page"
+	},
+	"templateDirectoryPublicKey": {
+		"message": "Public key"
+	},
+	"templateDirectoryPublicKeyDescription": {
+		"message": "Optional ECDSA P-256 public key, in base64 or PEM. Without one, remote directories are marked as unsigned."
+	},
+	"templateDirectoryRefresh": {
+		"message": "Refresh directory"
+	},
+	"templateDirectoryRefreshing": {
+		"message": "Refreshing…"
 	},
 	"templateDirectorySearch": {
 		"message": "Search templates"
@@ -1151,11 +1166,76 @@
 	"templateDirectorySelect": {
 		"message": "Select a template to browse its details."
 	},
+	"templateDirectorySettings": {
+		"message": "Template directory"
+	},
+	"templateDirectorySettingsDescription": {
+		"message": "Browse a remote template directory instead of the bundled one. Leave the URL empty to use the built-in directory. The URL must use HTTPS and an allowed host."
+	},
+	"templateDirectorySignatureLabel": {
+		"message": "Signature"
+	},
+	"templateDirectorySignatureUnsigned": {
+		"message": "Unsigned"
+	},
+	"templateDirectorySignatureUnsignedHint": {
+		"message": "This directory is not signed. Templates are only checked against their checksum."
+	},
+	"templateDirectorySignatureVerified": {
+		"message": "Signed"
+	},
 	"templateDirectorySource": {
 		"message": "Source"
 	},
+	"templateDirectoryStatusBundled": {
+		"message": "Built-in directory"
+	},
+	"templateDirectoryStatusCache": {
+		"message": "Cached directory"
+	},
+	"templateDirectoryStatusHttpError": {
+		"message": "The directory could not be downloaded. Showing the last saved copy."
+	},
+	"templateDirectoryStatusInvalidResponse": {
+		"message": "The directory is not valid. Showing the built-in directory."
+	},
+	"templateDirectoryStatusInvalidUrl": {
+		"message": "The directory URL must use HTTPS on an allowed host. Showing the built-in directory."
+	},
+	"templateDirectoryStatusKilled": {
+		"message": "This directory requires a newer version of Web Clipper. Showing the built-in directory."
+	},
+	"templateDirectoryStatusOffline": {
+		"message": "You are offline. Showing the last saved copy."
+	},
+	"templateDirectoryStatusRemote": {
+		"message": "Remote directory"
+	},
+	"templateDirectoryStatusSkipped": {
+		"message": "Some templates were skipped because they failed verification ($1).",
+		"placeholders": {
+			"1": {
+				"content": "$1"
+			}
+		}
+	},
 	"templateDirectoryTriggers": {
 		"message": "Triggers"
+	},
+	"templateDirectoryUpdateAvailable": {
+		"message": "Update available"
+	},
+	"templateDirectoryUpdateNotice": {
+		"message": "A newer version is available. Installing adds a new copy; your current template is not overwritten."
+	},
+	"templateDirectoryUrl": {
+		"message": "Directory URL"
+	},
+	"templateDirectoryUrlDescription": {
+		"message": "Optional JSON directory. The list is cached and used offline. Entries are checked against their checksum, and against a signature when a public key is set."
+	},
+	"templateDirectoryVersion": {
+		"message": "Version"
 	},
 	"templateErrorCount": {
 		"message": "There is an error in your template."

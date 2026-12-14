@@ -5,121 +5,73 @@ import { showTemplateEditor, updateTemplateList } from './template-ui';
 import { processImportedTemplate, validateImportedTemplate } from '../utils/import-export';
 import { getEffectiveLanguage, getMessage } from '../utils/i18n';
 import { hideModal, showModal } from '../utils/modal-utils';
+import {
+	TemplateDirectoryEntry,
+	TemplateDirectoryError,
+	parseTemplateDirectory,
+} from './template-directory-schema';
+import {
+	DirectoryInstallState,
+	DirectoryInstalls,
+	DirectoryLoadResult,
+	getDirectoryInstallState,
+	loadDirectory,
+	loadDirectoryInstalls,
+	loadDirectorySettings,
+	recordDirectoryInstall,
+	saveDirectorySettings,
+} from './template-directory-remote';
 
-export interface LocalizedText {
-	en: string;
-	[locale: string]: string | undefined;
-}
+export * from './template-directory-schema';
 
-export interface TemplateDirectorySource {
-	name: string;
-	url?: string;
-}
-
-export interface TemplateDirectoryEntry {
-	id: string;
-	name: LocalizedText;
-	description: LocalizedText;
-	source: TemplateDirectorySource;
-	template: Partial<Template>;
-}
-
-export type TemplateDirectoryErrorCode = 'invalid_directory' | 'invalid_template';
-
-export class TemplateDirectoryError extends Error {
-	constructor(public code: TemplateDirectoryErrorCode, message?: string) {
-		super(message || code);
-		this.name = 'TemplateDirectoryError';
-	}
-}
-
-let cachedDirectory: TemplateDirectoryEntry[] | null = null;
+let bundledDirectory: TemplateDirectoryEntry[] | null = null;
+let directoryEntries: TemplateDirectoryEntry[] = [];
+let directoryStatus: DirectoryLoadResult | null = null;
+let installs: DirectoryInstalls = {};
 let activeLocale = 'en';
 let selectedEntryId: string | null = null;
-const installedEntryIds = new Set<string>();
 
-function toLocalizedText(value: unknown): LocalizedText | null {
-	if (typeof value === 'string') {
-		const text = value.trim();
-		return text ? { en: text } : null;
+function getBundledDirectory(): TemplateDirectoryEntry[] {
+	if (!bundledDirectory) {
+		bundledDirectory = parseTemplateDirectory(directoryData);
 	}
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-
-	const entries = Object.entries(value as Record<string, unknown>)
-		.filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '')
-		.map(([key, text]) => [key, text.trim()] as const);
-
-	if (entries.length === 0) return null;
-
-	const localized = Object.fromEntries(entries) as LocalizedText;
-	if (!localized.en) {
-		localized.en = entries[0][1];
-	}
-	return localized;
-}
-
-function toSource(value: unknown): TemplateDirectorySource | null {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-	const record = value as Record<string, unknown>;
-	if (typeof record.name !== 'string' || record.name.trim() === '') return null;
-	return {
-		name: record.name.trim(),
-		url: typeof record.url === 'string' && record.url.trim() !== '' ? record.url.trim() : undefined,
-	};
+	return bundledDirectory;
 }
 
 /**
- * Parse and validate the bundled template directory file.
- * Structurally invalid entries are skipped so one bad entry cannot break the
- * whole directory; an invalid root throws.
+ * The entries currently shown in the directory. Starts as the bundled
+ * directory and is replaced by {@link refreshTemplateDirectory}.
  */
-export function parseTemplateDirectory(raw: unknown): TemplateDirectoryEntry[] {
-	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-		throw new TemplateDirectoryError('invalid_directory');
-	}
-	const record = raw as Record<string, unknown>;
-	if (typeof record.schemaVersion !== 'number' || !Array.isArray(record.templates)) {
-		throw new TemplateDirectoryError('invalid_directory');
-	}
-
-	const seen = new Set<string>();
-	const entries: TemplateDirectoryEntry[] = [];
-
-	for (const item of record.templates) {
-		if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-		const entry = item as Record<string, unknown>;
-		const id = typeof entry.id === 'string' ? entry.id.trim() : '';
-		const name = toLocalizedText(entry.name);
-		const description = toLocalizedText(entry.description);
-		const source = toSource(entry.source);
-		const template = entry.template;
-
-		if (!id || !name || !source || !template || typeof template !== 'object' || Array.isArray(template)) {
-			continue;
-		}
-		if (seen.has(id)) continue;
-		seen.add(id);
-
-		entries.push({
-			id,
-			name,
-			description: description || { en: '' },
-			source,
-			template: template as Partial<Template>,
-		});
-	}
-
-	return entries;
-}
-
 export function getTemplateDirectory(): TemplateDirectoryEntry[] {
-	if (!cachedDirectory) {
-		cachedDirectory = parseTemplateDirectory(directoryData);
+	if (directoryEntries.length === 0) {
+		directoryEntries = getBundledDirectory();
 	}
-	return cachedDirectory;
+	return directoryEntries;
 }
 
-export function localizeDirectoryText(text: LocalizedText, locale: string): string {
+export function getTemplateDirectoryStatus(): DirectoryLoadResult | null {
+	return directoryStatus;
+}
+
+export function getDirectoryInstalls(): DirectoryInstalls {
+	return installs;
+}
+
+/**
+ * Load the configured directory (remote, cached, or bundled) and remember the
+ * resulting entries and install state. Safe to call when no URL is configured:
+ * it reads the bundled directory and makes no request.
+ */
+export async function refreshTemplateDirectory(): Promise<DirectoryLoadResult> {
+	const settings = await loadDirectorySettings();
+	const result = await loadDirectory({ bundled: getBundledDirectory(), settings });
+	directoryEntries = result.entries;
+	directoryStatus = result;
+	installs = await loadDirectoryInstalls();
+	return result;
+}
+
+export function localizeDirectoryText(text: { en: string; [locale: string]: string | undefined }, locale: string): string {
 	const normalized = (locale || 'en').replace('-', '_').toLowerCase();
 	const candidates = [normalized];
 	const base = normalized.split('_')[0];
@@ -200,7 +152,8 @@ export function prepareDirectoryTemplate(
 /**
  * Install a directory entry through the existing template import pipeline.
  * The template is always added as a new template: existing templates are
- * never overwritten and there is no automatic update.
+ * never overwritten and there is no automatic update. The installed version
+ * is remembered so the directory can show updates without applying them.
  */
 export async function installDirectoryTemplate(
 	entry: TemplateDirectoryEntry,
@@ -211,6 +164,8 @@ export async function installDirectoryTemplate(
 
 	templates.unshift(imported);
 	await saveTemplateSettings();
+	await recordDirectoryInstall(entry, imported);
+	installs = await loadDirectoryInstalls();
 	updateTemplateList();
 	showTemplateEditor(imported);
 	return imported;
@@ -240,10 +195,51 @@ function createElement(tag: string, className: string, text?: string): HTMLEleme
 	return element;
 }
 
+function installStateFor(entry: TemplateDirectoryEntry): DirectoryInstallState {
+	return getDirectoryInstallState(entry, installs);
+}
+
+function directoryStatusMessage(): string {
+	const status = directoryStatus;
+	if (!status) return '';
+
+	const messages: Partial<Record<DirectoryLoadResult['status'], string>> = {
+		bundled: getMessage('templateDirectoryStatusBundled'),
+		remote: getMessage('templateDirectoryStatusRemote'),
+		cache: getMessage('templateDirectoryStatusCache'),
+		offline: getMessage('templateDirectoryStatusOffline'),
+		http_error: getMessage('templateDirectoryStatusHttpError'),
+		invalid_url: getMessage('templateDirectoryStatusInvalidUrl'),
+		invalid_response: getMessage('templateDirectoryStatusInvalidResponse'),
+		killed: getMessage('templateDirectoryStatusKilled'),
+	};
+
+	const parts = [messages[status.status] || getMessage('templateDirectoryStatusBundled')];
+	if (status.signature === 'verified') {
+		parts.push(getMessage('templateDirectorySignatureVerified'));
+	} else if (status.signature === 'unsigned' && status.origin !== 'bundled') {
+		parts.push(getMessage('templateDirectorySignatureUnsigned'));
+	}
+	if (status.skipped > 0) {
+		parts.push(getMessage('templateDirectoryStatusSkipped', [String(status.skipped)]));
+	}
+	return parts.filter(Boolean).join(' · ');
+}
+
+function renderDirectoryStatus(): void {
+	const element = document.getElementById('template-directory-source-status');
+	if (!element) return;
+	element.textContent = directoryStatusMessage();
+	element.classList.toggle('is-error', Boolean(directoryStatus && ['invalid_url', 'invalid_response', 'http_error', 'killed'].includes(directoryStatus.status)));
+	element.classList.toggle('is-warning', directoryStatus?.signature === 'unsigned' && directoryStatus.origin !== 'bundled');
+}
+
 function renderDirectoryList(): void {
 	const list = document.getElementById('template-directory-list');
 	const preview = document.getElementById('template-directory-preview');
 	if (!list || !preview) return;
+
+	renderDirectoryStatus();
 
 	const search = document.getElementById('template-directory-search') as HTMLInputElement | null;
 	const entries = filteredEntries(search?.value || '');
@@ -269,6 +265,17 @@ function renderDirectoryList(): void {
 
 		item.appendChild(createElement('div', 'template-directory-item-name', localizeDirectoryText(entry.name, activeLocale)));
 		item.appendChild(createElement('div', 'template-directory-item-description', localizeDirectoryText(entry.description, activeLocale)));
+
+		const state = installStateFor(entry);
+		if (state !== 'not-installed') {
+			item.dataset.installState = state;
+			const badge = createElement(
+				'div',
+				`template-directory-badge ${state === 'update-available' ? 'is-update' : 'is-installed'}`,
+				getMessage(state === 'update-available' ? 'templateDirectoryUpdateAvailable' : 'templateDirectoryInstalled')
+			);
+			item.appendChild(badge);
+		}
 
 		item.addEventListener('click', () => {
 			selectedEntryId = entry.id;
@@ -304,6 +311,29 @@ function renderDirectoryPreview(entry: TemplateDirectoryEntry): void {
 	}
 	preview.appendChild(source);
 
+	if (entry.version) {
+		const version = createElement('div', 'template-directory-meta');
+		version.appendChild(createElement('span', 'template-directory-meta-label', getMessage('templateDirectoryVersion')));
+		version.appendChild(createElement('span', '', entry.version));
+		preview.appendChild(version);
+	}
+
+	if (directoryStatus && directoryStatus.origin !== 'bundled') {
+		const verified = directoryStatus.signature === 'verified';
+		const signature = createElement('div', 'template-directory-meta');
+		signature.appendChild(createElement('span', 'template-directory-meta-label', getMessage('templateDirectorySignatureLabel')));
+		signature.appendChild(createElement(
+			'span',
+			verified ? 'template-directory-signature is-verified' : 'template-directory-signature is-unsigned',
+			getMessage(verified ? 'templateDirectorySignatureVerified' : 'templateDirectorySignatureUnsigned')
+		));
+		preview.appendChild(signature);
+
+		if (!verified) {
+			preview.appendChild(createElement('div', 'template-directory-hint', getMessage('templateDirectorySignatureUnsignedHint')));
+		}
+	}
+
 	const triggers = createElement('div', 'template-directory-meta');
 	triggers.appendChild(createElement('span', 'template-directory-meta-label', getMessage('templateDirectoryTriggers')));
 	const triggerList = document.createElement('ul');
@@ -324,16 +354,25 @@ function renderDirectoryPreview(entry: TemplateDirectoryEntry): void {
 	triggers.appendChild(triggerList);
 	preview.appendChild(triggers);
 
+	const state = installStateFor(entry);
+
+	if (state === 'update-available') {
+		preview.appendChild(createElement('div', 'template-directory-hint is-update', getMessage('templateDirectoryUpdateNotice')));
+	}
+
 	const status = createElement('div', 'template-directory-status');
 	status.setAttribute('role', 'status');
 	preview.appendChild(status);
 
-	const installed = installedEntryIds.has(entry.id);
 	const installBtn = document.createElement('button');
 	installBtn.type = 'button';
 	installBtn.className = 'mod-cta template-directory-install-btn';
-	installBtn.textContent = getMessage(installed ? 'templateDirectoryInstalled' : 'templateDirectoryInstall');
-	installBtn.disabled = installed;
+	installBtn.textContent = getMessage(
+		state === 'installed'
+			? 'templateDirectoryInstalled'
+			: state === 'update-available' ? 'templateDirectoryInstallUpdate' : 'templateDirectoryInstall'
+	);
+	installBtn.disabled = state === 'installed';
 
 	installBtn.addEventListener('click', async () => {
 		installBtn.disabled = true;
@@ -342,10 +381,12 @@ function renderDirectoryPreview(entry: TemplateDirectoryEntry): void {
 
 		try {
 			const installedTemplate = await installDirectoryTemplate(entry, activeLocale);
-			installedEntryIds.add(entry.id);
-			installBtn.textContent = getMessage('templateDirectoryInstalled');
-			status.classList.add('is-success');
-			status.textContent = getMessage('templateDirectoryInstallSuccess', [installedTemplate.name]);
+			renderDirectoryList();
+			const freshStatus = document.querySelector('#template-directory-preview .template-directory-status');
+			if (freshStatus) {
+				freshStatus.classList.add('is-success');
+				freshStatus.textContent = getMessage('templateDirectoryInstallSuccess', [installedTemplate.name]);
+			}
 		} catch (error) {
 			console.error('Failed to install template from directory:', error);
 			installBtn.disabled = false;
@@ -359,13 +400,59 @@ function renderDirectoryPreview(entry: TemplateDirectoryEntry): void {
 	preview.appendChild(installBtn);
 }
 
+function initializeDirectorySettings(): void {
+	const urlInput = document.getElementById('template-directory-url') as HTMLInputElement | null;
+	const keyInput = document.getElementById('template-directory-public-key') as HTMLInputElement | null;
+	if (!urlInput && !keyInput) return;
+
+	void loadDirectorySettings().then(settings => {
+		if (urlInput) urlInput.value = settings.url;
+		if (keyInput) keyInput.value = settings.publicKey;
+	});
+
+	const persist = () => {
+		void saveDirectorySettings({
+			url: urlInput?.value.trim() ?? '',
+			publicKey: keyInput?.value.trim() ?? '',
+		});
+	};
+
+	urlInput?.addEventListener('change', persist);
+	keyInput?.addEventListener('change', persist);
+}
+
+async function refreshAndRender(): Promise<void> {
+	const modal = document.getElementById('template-directory-modal');
+	const refreshBtn = document.getElementById('template-directory-refresh-btn') as HTMLButtonElement | null;
+	const statusElement = document.getElementById('template-directory-source-status');
+	if (refreshBtn) refreshBtn.disabled = true;
+	if (statusElement) {
+		statusElement.classList.remove('is-error', 'is-warning');
+		statusElement.textContent = getMessage('templateDirectoryRefreshing');
+	}
+	if (modal) modal.classList.add('is-loading');
+
+	try {
+		await refreshTemplateDirectory();
+	} catch (error) {
+		console.error('Failed to refresh the template directory:', error);
+	} finally {
+		if (refreshBtn) refreshBtn.disabled = false;
+		if (modal) modal.classList.remove('is-loading');
+		renderDirectoryList();
+	}
+}
+
 /**
- * Wire the sidebar entry and the directory modal. Called once from the
- * settings page bootstrap.
+ * Wire the sidebar entry, the directory modal, and the directory settings
+ * inputs. Called once from the settings page bootstrap.
  */
 export function initializeTemplateDirectory(): void {
 	const openBtn = document.getElementById('template-directory-btn');
 	const modal = document.getElementById('template-directory-modal');
+
+	initializeDirectorySettings();
+
 	if (!openBtn || !modal) return;
 
 	openBtn.addEventListener('click', () => {
@@ -374,6 +461,10 @@ export function initializeTemplateDirectory(): void {
 
 	modal.querySelector('#template-directory-close-btn')?.addEventListener('click', () => {
 		hideModal(modal);
+	});
+
+	modal.querySelector('#template-directory-refresh-btn')?.addEventListener('click', () => {
+		void refreshAndRender();
 	});
 
 	const search = document.getElementById('template-directory-search') as HTMLInputElement | null;
@@ -398,4 +489,8 @@ export async function openTemplateDirectoryModal(): Promise<void> {
 	renderDirectoryList();
 	showModal(modal);
 	search?.focus();
+
+	await refreshAndRender();
+	selectedEntryId = selectedEntryId || getTemplateDirectory()[0]?.id || null;
+	renderDirectoryList();
 }

@@ -209,6 +209,34 @@
 										</div>
 									</div>
 								</div>
+								<div class="setting-item setting-item-heading"><h3 data-i18n="templateDirectorySettings">Template directory</h3></div>
+								<div class="setting-items">
+									<div class="setting-item-description" data-i18n="templateDirectorySettingsDescription">
+										Browse a remote template directory instead of the bundled one. Leave the URL empty to use the built-in directory. The URL must use HTTPS and an allowed host.
+									</div>
+									<div class="setting-item mod-horizontal">
+										<div class="setting-item-info">
+											<label for="template-directory-url" data-i18n="templateDirectoryUrl">Directory URL</label>
+											<div class="setting-item-description" data-i18n="templateDirectoryUrlDescription">
+												Optional JSON directory. The list is cached and used offline. Entries are checked against their checksum, and against a signature when a public key is set.
+											</div>
+										</div>
+										<div class="setting-item-control">
+											<input type="url" id="template-directory-url" placeholder="https://example.com/directory.json" autocomplete="off" spellcheck="false" />
+										</div>
+									</div>
+									<div class="setting-item mod-horizontal">
+										<div class="setting-item-info">
+											<label for="template-directory-public-key" data-i18n="templateDirectoryPublicKey">Public key</label>
+											<div class="setting-item-description" data-i18n="templateDirectoryPublicKeyDescription">
+												Optional ECDSA P-256 public key, in base64 or PEM. Without one, remote directories are marked as unsigned.
+											</div>
+										</div>
+										<div class="setting-item-control">
+											<input type="text" id="template-directory-public-key" placeholder="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…" autocomplete="off" spellcheck="false" />
+										</div>
+									</div>
+								</div>
 								<div class="setting-item setting-item-heading"><h3 data-i18n="advanced">Advanced</h3></div>
 								<div class="setting-items">
 									<div class="setting-item mod-horizontal">
@@ -818,7 +846,13 @@
 					<div class="modal-title" data-i18n="templateDirectory">Template directory</div>
 				</div>
 				<div class="modal-content">
-					<input type="text" id="template-directory-search" class="template-directory-search" data-i18n="templateDirectorySearch" placeholder="Search templates" spellcheck="false" />
+					<div id="template-directory-source-status" class="template-directory-source-status" role="status"></div>
+					<div class="template-directory-toolbar">
+						<input type="text" id="template-directory-search" class="template-directory-search" data-i18n="templateDirectorySearch" placeholder="Search templates" spellcheck="false" />
+						<button type="button" id="template-directory-refresh-btn" class="clickable-icon" data-i18n-title="templateDirectoryRefresh" aria-label="Refresh">
+							<i data-lucide="rotate-cw"></i>
+						</button>
+					</div>
 					<div class="template-directory-body">
 						<ul id="template-directory-list" class="template-directory-list"></ul>
 						<div id="template-directory-preview" class="template-directory-preview"></div>
