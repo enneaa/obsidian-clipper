@@ -22,7 +22,7 @@
  *      `translatePage()` which no longer has the cloud keys.
  */
 
-import { Cloud } from 'lucide';
+import { Cloud, RefreshCw } from 'lucide';
 import { SettingsPluginContext, injectStyles } from '../../core/plugin-system';
 import { icons, initializeIcons } from '../../icons/icons';
 import { updateUrl } from '../../utils/routing';
@@ -32,6 +32,13 @@ import {
 	cloudModalTemplate,
 	cloudSidebarNavItemTemplate
 } from './cloud-template';
+import {
+	syncPassphraseModalTemplate,
+	syncPreviewModalTemplate,
+	syncSettingsSectionTemplate,
+	syncSidebarNavItemTemplate
+} from './sync/sync-template';
+import { mountSyncSettings, showSyncSection } from './sync/sync-ui';
 import { applyCloudTranslations } from './cloud-i18n';
 import { mountCloudSettings } from './ui/cloud-settings';
 
@@ -45,6 +52,77 @@ function registerCloudIcon(): void {
 	if (!(icons as any).Cloud) {
 		(icons as any).Cloud = Cloud;
 	}
+	if (!(icons as any).RefreshCw) {
+		(icons as any).RefreshCw = RefreshCw;
+	}
+}
+
+function injectSyncSection(content: HTMLElement): HTMLElement | null {
+	if (document.getElementById('sync-section')) {
+		return document.getElementById('sync-section');
+	}
+
+	const template = document.createElement('template');
+	template.innerHTML = syncSettingsSectionTemplate.trim();
+	const node = template.content.firstElementChild as HTMLElement | null;
+	if (!node) return null;
+
+	const cloudSection = document.getElementById('cloud-section');
+	if (cloudSection && cloudSection.parentNode === content) {
+		content.insertBefore(node, cloudSection.nextSibling);
+	} else {
+		content.appendChild(node);
+	}
+	return node;
+}
+
+function injectSyncModals(): void {
+	const modals: Array<[string, string]> = [
+		['sync-passphrase-modal', syncPassphraseModalTemplate],
+		['sync-preview-modal', syncPreviewModalTemplate]
+	];
+	for (const [id, html] of modals) {
+		if (document.getElementById(id)) continue;
+		const template = document.createElement('template');
+		template.innerHTML = html.trim();
+		const node = template.content.firstElementChild as HTMLElement | null;
+		if (node) document.body.appendChild(node);
+	}
+}
+
+function injectSyncSidebarNav(): HTMLElement | null {
+	const existing = document.querySelector('#sidebar li[data-section="sync"]');
+	if (existing) return existing as HTMLElement;
+
+	const sidebarList = document.querySelector('#sidebar > ul');
+	if (!sidebarList) return null;
+
+	const template = document.createElement('template');
+	template.innerHTML = syncSidebarNavItemTemplate.trim();
+	const node = template.content.firstElementChild as HTMLElement | null;
+	if (!node) return null;
+
+	const cloudItem = sidebarList.querySelector('li[data-section="cloud"]');
+	const readerItem = sidebarList.querySelector('li[data-section="reader"]');
+	if (cloudItem) {
+		sidebarList.insertBefore(node, cloudItem.nextSibling);
+	} else if (readerItem) {
+		sidebarList.insertBefore(node, readerItem);
+	} else {
+		sidebarList.appendChild(node);
+	}
+
+	node.addEventListener('click', (event) => {
+		event.stopPropagation();
+		showSyncSection();
+
+		const settingsContainer = document.getElementById('settings');
+		const hamburgerMenu = document.getElementById('hamburger-menu');
+		if (settingsContainer) settingsContainer.classList.remove('sidebar-open');
+		if (hamburgerMenu) hamburgerMenu.classList.remove('is-active');
+	});
+
+	return node;
 }
 
 function injectCloudSection(content: HTMLElement): HTMLElement | null {
@@ -190,9 +268,12 @@ export async function initCloudSettingsPlugin(ctx?: SettingsPluginContext): Prom
 
 	if (content) {
 		injectCloudSection(content);
+		injectSyncSection(content);
 	}
 	injectCloudModal();
+	injectSyncModals();
 	injectCloudSidebarNav();
+	injectSyncSidebarNav();
 
 	// 5. Register the Cloud icon and render all unrendered <i data-lucide>
 	//    elements (including the cloud sidebar icon).
@@ -215,6 +296,12 @@ export async function initCloudSettingsPlugin(ctx?: SettingsPluginContext): Prom
 		console.error('Cloud settings: failed to mount cloud settings UI', error);
 	}
 
+	try {
+		mountSyncSettings();
+	} catch (error) {
+		console.error('Cloud settings: failed to mount sync settings UI', error);
+	}
+
 	// 8. Watch the modal so dynamically-injected fields stay translated.
 	const modal = document.getElementById('cloud-modal');
 	if (modal) {
@@ -224,7 +311,10 @@ export async function initCloudSettingsPlugin(ctx?: SettingsPluginContext): Prom
 	// 9. Handle ?section=cloud URL parameter. The original handleUrlParameters
 	//    only knows about built-in sections, so we handle 'cloud' ourselves.
 	const url = new URL(window.location.href);
-	if (url.searchParams.get('section') === 'cloud') {
+	const section = url.searchParams.get('section');
+	if (section === 'cloud') {
 		showCloudSection();
+	} else if (section === 'sync') {
+		showSyncSection();
 	}
 }

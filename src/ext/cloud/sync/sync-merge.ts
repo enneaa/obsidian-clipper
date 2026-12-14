@@ -1,0 +1,309 @@
+/**
+ * Pure merge logic for configuration sync.
+ *
+ * Settings sections use last-write-wins based on each package's sync
+ * metadata timestamp. Templates and property types are merged by identity
+ * (template id / property name) and respect tombstones, so deletions are
+ * propagated across devices.
+ */
+
+import {
+	MIGRATION_SCHEMA_VERSION,
+	MigrationPackage,
+	MigrationPackageData,
+	SyncTombstones,
+} from '../../../utils/migration-package';
+import { PropertyType, Template } from '../../../types/types';
+
+export type SyncSectionName = 'general' | 'reader' | 'interpreter' | 'properties' | 'templates';
+export type SyncSectionStatus = 'unchanged' | 'local' | 'remote' | 'merged';
+
+export interface SyncSectionPreview {
+	section: SyncSectionName;
+	status: SyncSectionStatus;
+	added: string[];
+	removed: string[];
+	updated: string[];
+	conflicts: string[];
+}
+
+export interface SyncPreview {
+	revision: number;
+	remoteExists: boolean;
+	updatedAt: string;
+	sections: SyncSectionPreview[];
+	tombstones: SyncTombstones;
+	hasChanges: boolean;
+}
+
+export interface MergeSyncOptions {
+	deviceId: string;
+	now: string;
+	remoteExists: boolean;
+}
+
+export interface MergeSyncResult {
+	package: MigrationPackage;
+	preview: SyncPreview;
+}
+
+/** Key-order independent serialization for deep comparisons. */
+export function stableStringify(value: unknown): string {
+	if (Array.isArray(value)) {
+		return `[${value.map(item => stableStringify(item)).join(',')}]`;
+	}
+	if (value && typeof value === 'object') {
+		const record = value as Record<string, unknown>;
+		const entries = Object.keys(record).sort()
+			.map(key => `${JSON.stringify(key)}:${stableStringify(record[key])}`);
+		return `{${entries.join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+	return stableStringify(a) === stableStringify(b);
+}
+
+function union(left: string[] = [], right: string[] = []): string[] {
+	return [...new Set([...left, ...right])];
+}
+
+export function mergeTombstones(local: SyncTombstones, remote?: SyncTombstones): SyncTombstones {
+	return {
+		templates: union(local.templates, remote?.templates),
+		properties: union(local.properties, remote?.properties),
+	};
+}
+
+function sectionChanged<T>(localValue: T | undefined, remoteValue: T | undefined): boolean {
+	if (localValue === undefined && remoteValue === undefined) return false;
+	return !sameJson(localValue, remoteValue);
+}
+
+function chooseSection<T>(
+	localValue: T | undefined,
+	remoteValue: T | undefined,
+	localNewer: boolean
+): { value: T | undefined; status: SyncSectionStatus; conflict: boolean } {
+	if (localValue === undefined && remoteValue === undefined) {
+		return { value: undefined, status: 'unchanged', conflict: false };
+	}
+	if (!sectionChanged(localValue, remoteValue)) {
+		return { value: localValue ?? remoteValue, status: 'unchanged', conflict: false };
+	}
+	if (localValue === undefined) {
+		return { value: remoteValue, status: 'remote', conflict: false };
+	}
+	if (remoteValue === undefined) {
+		return { value: localValue, status: 'local', conflict: false };
+	}
+	return localNewer
+		? { value: localValue, status: 'local', conflict: true }
+		: { value: remoteValue, status: 'remote', conflict: true };
+}
+
+export function mergeSyncPackages(
+	local: MigrationPackage,
+	remote: MigrationPackage | undefined,
+	options: MergeSyncOptions
+): MergeSyncResult {
+	const remoteExists = options.remoteExists && Boolean(remote);
+	const localTime = Date.parse(local.sync?.updatedAt || '') || 0;
+	const remoteTime = Date.parse(remote?.sync?.updatedAt || '') || 0;
+	// Ties go to local so a device never loses its edits to an identical clock.
+	const localNewer = !remoteExists || localTime >= remoteTime;
+
+	const tombstones = mergeTombstones(local.sync?.tombstones || { templates: [], properties: [] },
+		remoteExists ? remote?.sync?.tombstones : undefined);
+
+	const sections: SyncSectionPreview[] = [];
+	const data: MigrationPackageData = {};
+
+	const general = chooseSection(local.data.general, remoteExists ? remote?.data.general : undefined, localNewer);
+	if (general.value) data.general = general.value;
+	sections.push({
+		section: 'general',
+		status: general.status,
+		added: [],
+		removed: [],
+		updated: [],
+		conflicts: general.conflict ? ['general'] : [],
+	});
+
+	const reader = chooseSection(local.data.reader, remoteExists ? remote?.data.reader : undefined, localNewer);
+	if (reader.value) data.reader = reader.value;
+	sections.push({
+		section: 'reader',
+		status: reader.status,
+		added: [],
+		removed: [],
+		updated: [],
+		conflicts: reader.conflict ? ['reader'] : [],
+	});
+
+	const interpreter = chooseSection(local.data.interpreter, remoteExists ? remote?.data.interpreter : undefined, localNewer);
+	if (interpreter.value) data.interpreter = interpreter.value;
+	sections.push({
+		section: 'interpreter',
+		status: interpreter.status,
+		added: [],
+		removed: [],
+		updated: [],
+		conflicts: interpreter.conflict ? ['interpreter'] : [],
+	});
+
+	// Templates: merge by id, then remove tombstoned ids.
+	const templateTombstones = new Set(tombstones.templates);
+	const localTemplates = (local.data.templates || []).filter((template): template is Partial<Template> & { id: string } => Boolean(template.id));
+	const remoteTemplates = remoteExists
+		? (remote?.data.templates || []).filter((template): template is Partial<Template> & { id: string } => Boolean(template.id))
+		: [];
+	const localTemplateMap = new Map(localTemplates.map(template => [template.id, template]));
+	const remoteTemplateMap = new Map(remoteTemplates.map(template => [template.id, template]));
+
+	const mergedTemplates: Partial<Template>[] = [];
+	const templateAdded: string[] = [];
+	const templateRemoved: string[] = [];
+	const templateUpdated: string[] = [];
+	const templateConflicts: string[] = [];
+
+	for (const template of localTemplates) {
+		if (templateTombstones.has(template.id)) {
+			templateRemoved.push(template.name || template.id);
+			continue;
+		}
+		const remoteTemplate = remoteTemplateMap.get(template.id);
+		if (remoteTemplate && !sameJson(template, remoteTemplate)) {
+			const chosen = localNewer ? template : remoteTemplate;
+			mergedTemplates.push(chosen);
+			templateUpdated.push(template.name || template.id);
+			templateConflicts.push(template.name || template.id);
+		} else {
+			mergedTemplates.push(template);
+		}
+	}
+
+	for (const template of remoteTemplates) {
+		if (templateTombstones.has(template.id) || localTemplateMap.has(template.id)) continue;
+		mergedTemplates.push(template);
+		templateAdded.push(template.name || template.id);
+	}
+
+	data.templates = mergedTemplates;
+	sections.push({
+		section: 'templates',
+		status: templateAdded.length || templateRemoved.length || templateUpdated.length ? 'merged' : 'unchanged',
+		added: templateAdded,
+		removed: templateRemoved,
+		updated: templateUpdated,
+		conflicts: templateConflicts,
+	});
+
+	// Property types: names are their stable identity, tombstones use names.
+	const propertyTombstones = new Set(tombstones.properties);
+	const localProperties = local.data.properties || [];
+	const remoteProperties = remoteExists ? remote?.data.properties || [] : [];
+	const localPropertyMap = new Map(localProperties.map(property => [property.name, property]));
+	const remotePropertyMap = new Map(remoteProperties.map(property => [property.name, property]));
+
+	const mergedProperties: PropertyType[] = [];
+	const propertyAdded: string[] = [];
+	const propertyRemoved: string[] = [];
+	const propertyUpdated: string[] = [];
+	const propertyConflicts: string[] = [];
+
+	for (const property of localProperties) {
+		if (propertyTombstones.has(property.name)) {
+			propertyRemoved.push(property.name);
+			continue;
+		}
+		const remoteProperty = remotePropertyMap.get(property.name);
+		if (remoteProperty && !sameJson(property, remoteProperty)) {
+			const chosen = localNewer ? property : remoteProperty;
+			mergedProperties.push(chosen);
+			propertyUpdated.push(property.name);
+			propertyConflicts.push(property.name);
+		} else {
+			mergedProperties.push(property);
+		}
+	}
+
+	for (const property of remoteProperties) {
+		if (propertyTombstones.has(property.name) || localPropertyMap.has(property.name)) continue;
+		mergedProperties.push(property);
+		propertyAdded.push(property.name);
+	}
+
+	data.properties = mergedProperties;
+	sections.push({
+		section: 'properties',
+		status: propertyAdded.length || propertyRemoved.length || propertyUpdated.length ? 'merged' : 'unchanged',
+		added: propertyAdded,
+		removed: propertyRemoved,
+		updated: propertyUpdated,
+		conflicts: propertyConflicts,
+	});
+
+	const revision = Math.max(local.sync?.revision || 0, remote?.sync?.revision || 0) + 1;
+	const mergedPackage: MigrationPackage = {
+		schemaVersion: MIGRATION_SCHEMA_VERSION,
+		exportedAt: options.now,
+		appVersion: local.appVersion || remote?.appVersion || 'unknown',
+		sync: {
+			deviceId: options.deviceId,
+			revision,
+			updatedAt: options.now,
+			tombstones,
+		},
+		data,
+	};
+
+	const hasChanges = sections.some(section =>
+		section.status !== 'unchanged'
+		|| section.added.length > 0
+		|| section.removed.length > 0
+		|| section.updated.length > 0
+	);
+
+	return {
+		package: mergedPackage,
+		preview: {
+			revision,
+			remoteExists,
+			updatedAt: options.now,
+			sections,
+			tombstones,
+			hasChanges,
+		},
+	};
+}
+
+/**
+ * Compute tombstones for items deleted locally since the last successful sync.
+ */
+export function computeLocalTombstones(
+	baseline: MigrationPackage | undefined,
+	local: MigrationPackage
+): SyncTombstones {
+	const previous = baseline?.sync?.tombstones || { templates: [], properties: [] };
+	const baselineTemplateIds = (baseline?.data.templates || [])
+		.map(template => template.id)
+		.filter((id): id is string => Boolean(id));
+	const localTemplateIds = new Set(
+		(local.data.templates || []).map(template => template.id).filter((id): id is string => Boolean(id))
+	);
+	const baselinePropertyNames = (baseline?.data.properties || []).map(property => property.name);
+	const localPropertyNames = new Set((local.data.properties || []).map(property => property.name));
+
+	return {
+		templates: union(
+			previous.templates,
+			baselineTemplateIds.filter(id => !localTemplateIds.has(id))
+		),
+		properties: union(
+			previous.properties,
+			baselinePropertyNames.filter(name => !localPropertyNames.has(name))
+		),
+	};
+}

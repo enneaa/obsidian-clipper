@@ -6,7 +6,7 @@ import { processImportedTemplate, validateImportedTemplate } from './import-expo
 import { resolveDirectoryTemplateName } from '../managers/template-directory';
 import browser from './browser-polyfill';
 
-export const MIGRATION_SCHEMA_VERSION = 1;
+export const MIGRATION_SCHEMA_VERSION = 2;
 
 export type MigrationErrorCode =
 	| 'invalid_package'
@@ -61,11 +61,30 @@ export interface MigrationPackageData {
 	templates?: Partial<Template>[];
 }
 
+export interface SyncTombstones {
+	/** Template ids that were deleted. */
+	templates: string[];
+	/** Property type names that were deleted. */
+	properties: string[];
+}
+
+/**
+ * Sync metadata added in schema v2. A v2 package without this block is still
+ * accepted for manual imports, but sync refuses to read it.
+ */
+export interface MigrationSyncMetadata {
+	deviceId: string;
+	revision: number;
+	updatedAt: string;
+	tombstones: SyncTombstones;
+}
+
 export interface MigrationPackage {
 	schemaVersion: number;
 	exportedAt: string;
 	appVersion: string;
 	data: MigrationPackageData;
+	sync?: MigrationSyncMetadata;
 }
 
 export interface TemplatePreviewItem {
@@ -290,9 +309,14 @@ function sanitizeProperties(value: unknown): PropertyType[] | undefined {
 		.filter((propertyType): propertyType is PropertyType => propertyType !== null);
 }
 
-function sanitizeTemplate(value: unknown): Partial<Template> {
+function sanitizeTemplate(value: unknown, includeIds = false): Partial<Template> {
 	if (!isRecord(value)) return {};
 	const template: Partial<Template> = {};
+
+	if (includeIds) {
+		const id = pickString(value, 'id');
+		if (id) template.id = id;
+	}
 
 	const name = pickString(value, 'name');
 	if (name !== undefined) template.name = name;
@@ -315,10 +339,14 @@ function sanitizeTemplate(value: unknown): Partial<Template> {
 	if (Array.isArray(value.properties)) {
 		template.properties = value.properties.map(property => {
 			const record = isRecord(property) ? property : {};
-			const propertyType: { name: string; value: string; type?: string } = {
+			const propertyType: { id?: string; name: string; value: string; type?: string } = {
 				name: pickString(record, 'name') || '',
 				value: pickString(record, 'value') || '',
 			};
+			if (includeIds) {
+				const id = pickString(record, 'id');
+				if (id) propertyType.id = id;
+			}
 			const type = pickString(record, 'type');
 			if (type !== undefined) propertyType.type = type;
 			return propertyType;
@@ -326,6 +354,36 @@ function sanitizeTemplate(value: unknown): Partial<Template> {
 	}
 
 	return template;
+}
+
+/**
+ * Validate and normalize sync metadata. Returns undefined when the block is
+ * missing or malformed so callers can decide whether that is fatal.
+ */
+export function parseSyncMetadata(value: unknown): MigrationSyncMetadata | undefined {
+	if (!isRecord(value)) return undefined;
+	const deviceId = pickString(value, 'deviceId');
+	const updatedAt = pickString(value, 'updatedAt');
+	const revision = pickNumber(value, 'revision');
+	if (!deviceId || !updatedAt || revision === undefined || !Number.isInteger(revision) || revision < 0) {
+		return undefined;
+	}
+
+	const tombstonesValue = value.tombstones;
+	if (!isRecord(tombstonesValue)) return undefined;
+	const templateTombstones = pickStringArray(tombstonesValue.templates);
+	const propertyTombstones = pickStringArray(tombstonesValue.properties);
+	if (!templateTombstones || !propertyTombstones) return undefined;
+
+	return {
+		deviceId,
+		revision,
+		updatedAt,
+		tombstones: {
+			templates: templateTombstones,
+			properties: propertyTombstones,
+		},
+	};
 }
 
 function decompressTemplate(compressed: unknown): unknown {
@@ -360,7 +418,13 @@ export function buildMigrationFileName(appVersion: string, date: Date = new Date
  */
 export function buildMigrationPackage(
 	storage: Record<string, unknown>,
-	options: { appVersion?: string; exportedAt?: string } = {}
+	options: {
+		appVersion?: string;
+		exportedAt?: string;
+		/** Keep template/property ids (required for sync merge-by-id). */
+		includeIds?: boolean;
+		sync?: MigrationSyncMetadata;
+	} = {}
 ): MigrationPackage {
 	const general: MigrationGeneralData = {};
 	const generalSettingsData = pickGeneralSettings(storage.general_settings);
@@ -377,13 +441,14 @@ export function buildMigrationPackage(
 	const exportedTemplates: Partial<Template>[] = [];
 	for (const id of templateIds) {
 		const template = decompressTemplate(storage[`template_${id}`]);
-		if (template) exportedTemplates.push(sanitizeTemplate(template));
+		if (template) exportedTemplates.push(sanitizeTemplate(template, Boolean(options.includeIds)));
 	}
 
 	return {
 		schemaVersion: MIGRATION_SCHEMA_VERSION,
 		exportedAt: options.exportedAt || new Date().toISOString(),
 		appVersion: options.appVersion || getAppVersion(),
+		...(options.sync ? { sync: options.sync } : {}),
 		data: {
 			...(hasKeys(general) ? { general } : {}),
 			...(hasKeys(reader) ? { reader } : {}),
@@ -447,12 +512,20 @@ export function parseMigrationPackage(raw: unknown): MigrationPackage {
 	if (hasKeys(interpreter)) data.interpreter = interpreter;
 	const properties = sanitizeProperties(dataSource.properties);
 	if (properties) data.properties = properties;
+	// v2 packages keep template/property ids so sync can merge by id.
+	const includeIds = version >= 2;
 	if (Array.isArray(dataSource.templates)) {
-		data.templates = dataSource.templates.map(sanitizeTemplate);
+		data.templates = dataSource.templates.map(template => sanitizeTemplate(template, includeIds));
 	}
 
 	if (!data.general && !data.reader && !data.interpreter && !data.properties && !data.templates) {
 		throw new MigrationPackageError('invalid_package');
+	}
+
+	let sync: MigrationSyncMetadata | undefined;
+	if (version >= 2 && raw.sync !== undefined) {
+		sync = parseSyncMetadata(raw.sync);
+		if (!sync) throw new MigrationPackageError('invalid_package');
 	}
 
 	return {
@@ -460,6 +533,7 @@ export function parseMigrationPackage(raw: unknown): MigrationPackage {
 		exportedAt: pickString(raw, 'exportedAt') || '',
 		appVersion: pickString(raw, 'appVersion') || '',
 		data,
+		...(sync ? { sync } : {}),
 	};
 }
 

@@ -223,6 +223,42 @@ export class S3Client implements RemoteClient {
 		}
 	}
 
+	async download(path: string): Promise<string | null> {
+		const key = path.replace(/^\//, '');
+		const date = new Date();
+		const amzDate = date.toISOString().replace(/[:\-]|\.\d{3}/g, '');
+		const dateStamp = amzDate.slice(0, 8);
+
+		const urlPath = this.pathStyle ? `/${this.bucket}/${key}` : `/${key}`;
+		const url = this.getUrl(key);
+		const bodyHash = await this.sha256('');
+
+		const { authorization, host } = await this.buildSignature(
+			'GET',
+			urlPath,
+			'',
+			amzDate,
+			dateStamp,
+			bodyHash
+		);
+
+		const response = await fetch(url, {
+			method: 'GET',
+			headers: {
+				'Host': host,
+				'Authorization': authorization,
+				'x-amz-date': amzDate,
+				'x-amz-content-sha256': bodyHash
+			}
+		});
+
+		if (response.status === 404) return null;
+		if (!response.ok) {
+			throw new Error(`S3 download error: ${response.status}`);
+		}
+		return response.text();
+	}
+
 	async ping(): Promise<void> {
 		const date = new Date();
 		const amzDate = date.toISOString().replace(/[:\-]|\.\d{3}/g, '');

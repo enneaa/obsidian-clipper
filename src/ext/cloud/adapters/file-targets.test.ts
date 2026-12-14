@@ -14,6 +14,7 @@ const fileTargets: Array<{
 	secret: string;
 	storageKey: string;
 	activeIdKey: string;
+	syncSupported: boolean;
 }> = [
 	{
 		name: 'Git',
@@ -30,6 +31,7 @@ const fileTargets: Array<{
 		secret: 'token',
 		storageKey: 'git_repos',
 		activeIdKey: 'active_git_repo_id',
+		syncSupported: true,
 	},
 	{
 		name: 'WebDAV',
@@ -44,6 +46,7 @@ const fileTargets: Array<{
 		secret: 'password',
 		storageKey: 'webdavs',
 		activeIdKey: 'active_webdav_id',
+		syncSupported: true,
 	},
 	{
 		name: 'S3',
@@ -59,6 +62,7 @@ const fileTargets: Array<{
 		secret: 'key:secret',
 		storageKey: 's3_targets',
 		activeIdKey: 'active_s3_id',
+		syncSupported: true,
 	},
 	{
 		name: 'Fast Note',
@@ -73,6 +77,7 @@ const fileTargets: Array<{
 		secret: 'password',
 		storageKey: 'fast_note_targets',
 		activeIdKey: 'active_fast_note_id',
+		syncSupported: false,
 	},
 	{
 		name: 'SiYuan',
@@ -87,11 +92,12 @@ const fileTargets: Array<{
 		secret: 'token',
 		storageKey: 'siyuans',
 		activeIdKey: 'active_siyuan_id',
+		syncSupported: false,
 	},
 ];
 
 describe('file-based cloud targets', () => {
-	test.each(fileTargets)('$name keeps its storage contract and upload client', ({ target, config, secret, storageKey, activeIdKey }) => {
+	test.each(fileTargets)('$name keeps its storage contract and upload client', ({ target, config, secret, storageKey, activeIdKey, syncSupported }) => {
 		expect(target.storageKey).toBe(storageKey);
 		expect(target.activeIdKey).toBe(activeIdKey);
 		expect(target.validate(config)).toBeNull();
@@ -100,6 +106,12 @@ describe('file-based cloud targets', () => {
 		expect(client.upload).toBeTypeOf('function');
 		expect(client.ping).toBeTypeOf('function');
 		expect(client.createTask).toBeUndefined();
+
+		if (syncSupported) {
+			expect(client.download).toBeTypeOf('function');
+		} else {
+			expect(client.download).toBeUndefined();
+		}
 	});
 
 	test('TickTick remains the only task-based target', () => {

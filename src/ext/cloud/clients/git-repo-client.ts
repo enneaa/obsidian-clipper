@@ -124,6 +124,33 @@ export class GitRepoClient implements RemoteClient {
 		await this.request(method, `/repos/${this.owner}/${this.repo}/contents/${encodedPath}`, body);
 	}
 
+	async download(path: string): Promise<string | null> {
+		const fullPath = path.startsWith('/') ? path.slice(1) : path;
+		const encodedPath = encodeURIComponent(fullPath).replace(/%2F/g, '/');
+		let url = `${this.getBaseUrl()}/repos/${this.owner}/${this.repo}/contents/${encodedPath}?ref=${encodeURIComponent(this.branch)}`;
+
+		const headers: Record<string, string> = {
+			'Accept': this.provider === 'gitee' ? 'application/json' : 'application/vnd.github.v3+json'
+		};
+		if (this.provider === 'github') {
+			headers['Authorization'] = `token ${this.token}`;
+		} else {
+			url = `${url}&access_token=${encodeURIComponent(this.token)}`;
+		}
+
+		const response = await fetch(url, { method: 'GET', headers });
+		if (response.status === 404) return null;
+		if (!response.ok) {
+			throw new Error(`Git download error: ${response.status} ${response.statusText}`);
+		}
+
+		const result = await response.json();
+		if (!result || !result.content) return null;
+
+		const binary = atob(String(result.content).replace(/\s/g, ''));
+		return decodeURIComponent(escape(binary));
+	}
+
 	async ping(): Promise<void> {
 		// Test by getting repository info
 		await this.request('GET', `/repos/${this.owner}/${this.repo}`);

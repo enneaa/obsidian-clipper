@@ -1,0 +1,154 @@
+/**
+ * DOM templates for the Sync settings section and its modals.
+ * Injected at runtime by the cloud settings plugin.
+ */
+
+export const syncSettingsSectionTemplate = `
+<div id="sync-section" class="settings-section">
+	<div class="settings-section-header">
+		<h2 data-i18n="sync">Sync</h2>
+	</div>
+	<form id="sync-settings-form">
+		<div class="setting-group">
+			<div class="setting-items">
+				<div class="setting-item mod-horizontal mod-toggle">
+					<div class="setting-item-info">
+						<label for="sync-enabled-toggle" data-i18n="syncEnable">Enable sync</label>
+						<div class="setting-item-description" data-i18n="syncEnableDescription">
+							Sync templates, properties, reader, interpreter, and general settings across devices through a file-based cloud target.
+						</div>
+					</div>
+					<div class="setting-item-control">
+						<div class="checkbox-container">
+							<input type="checkbox" id="sync-enabled-toggle" />
+						</div>
+					</div>
+				</div>
+				<div class="setting-item mod-horizontal">
+					<div class="setting-item-info">
+						<label for="sync-target-select" data-i18n="syncTarget">Sync target</label>
+						<div class="setting-item-description" data-i18n="syncTargetDescription">
+							Choose a configured Git, WebDAV, or S3 target. Other cloud targets are not supported.
+						</div>
+					</div>
+					<div class="setting-item-control">
+						<select id="sync-target-select" class="dropdown"></select>
+					</div>
+				</div>
+				<div class="setting-item mod-horizontal">
+					<div class="setting-item-info">
+						<label data-i18n="syncPassphrase">Passphrase</label>
+						<div class="setting-item-description" id="sync-passphrase-status">
+							The passphrase is only kept in memory for this session.
+						</div>
+					</div>
+					<div class="setting-item-control">
+						<button type="button" id="sync-set-passphrase-btn" data-i18n="syncSetPassphrase">Set passphrase</button>
+					</div>
+				</div>
+				<div class="setting-item mod-horizontal">
+					<div class="setting-item-info">
+						<label data-i18n="syncLastSync">Last sync</label>
+						<div class="setting-item-description" id="sync-last-status">
+							Never synced.
+						</div>
+					</div>
+				</div>
+				<div class="setting-item mod-horizontal">
+					<div class="setting-item-info">
+						<label data-i18n="syncNow">Sync now</label>
+						<div class="setting-item-description" data-i18n="syncNowDescription">
+							Read the encrypted remote file, preview the merge, then apply it.
+						</div>
+					</div>
+					<div class="setting-item-control">
+						<button type="button" id="sync-now-btn" class="mod-cta" data-i18n="syncNowButton">Sync now</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="sync-note" data-i18n="syncPassphraseWarning">
+			The passphrase is never stored or sent to the cloud. If you lose it, the synced file cannot be recovered.
+		</div>
+		<div class="sync-note is-muted" data-i18n="syncOnlyFileTargets">
+			Only Git, WebDAV, and S3 targets are supported. Cloud and Chat credentials are not synced.
+		</div>
+		<div id="sync-action-status" class="sync-action-status" role="status"></div>
+	</form>
+</div>
+`;
+
+export const syncSidebarNavItemTemplate = `
+<li data-section="sync"><div class="nav-item-icon"><i data-lucide="refresh-cw"></i></div><span data-i18n="sync">Sync</span></li>
+`;
+
+export const syncPassphraseModalTemplate = `
+<div id="sync-passphrase-modal" class="modal-container">
+	<div class="modal-bg"></div>
+	<div class="modal">
+		<div class="modal-header">
+			<div class="modal-title" data-i18n="syncPassphraseTitle">Sync passphrase</div>
+		</div>
+		<div class="modal-content">
+			<div class="setting-item">
+				<div class="setting-item-info">
+					<label for="sync-current-passphrase" data-i18n="syncCurrentPassphrase">Current passphrase</label>
+					<div class="setting-item-description" data-i18n="syncCurrentPassphraseDescription">
+						Leave empty when setting up sync for the first time. Required to change an existing passphrase.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<input type="password" id="sync-current-passphrase" autocomplete="off" spellcheck="false" />
+				</div>
+			</div>
+			<div class="setting-item">
+				<div class="setting-item-info">
+					<label for="sync-new-passphrase" data-i18n="syncNewPassphrase">New passphrase</label>
+					<div class="setting-item-description" data-i18n="syncNewPassphraseDescription">
+						At least 8 characters. It is never stored on disk or sent to the target.
+					</div>
+				</div>
+				<div class="setting-item-control">
+					<input type="password" id="sync-new-passphrase" autocomplete="new-password" spellcheck="false" />
+				</div>
+			</div>
+			<div class="setting-item">
+				<div class="setting-item-info">
+					<label for="sync-confirm-passphrase" data-i18n="syncConfirmPassphrase">Confirm passphrase</label>
+				</div>
+				<div class="setting-item-control">
+					<input type="password" id="sync-confirm-passphrase" autocomplete="new-password" spellcheck="false" />
+				</div>
+			</div>
+			<div class="sync-note" data-i18n="syncPassphraseWarning">
+				The passphrase is never stored or sent to the cloud. If you lose it, the synced file cannot be recovered.
+			</div>
+			<div id="sync-passphrase-modal-status" class="sync-action-status is-error" role="status"></div>
+		</div>
+		<div class="modal-button-container">
+			<button type="button" id="sync-passphrase-cancel-btn" data-i18n="cancel">Cancel</button>
+			<button type="button" id="sync-passphrase-save-btn" class="mod-cta" data-i18n="save">Save</button>
+		</div>
+	</div>
+</div>
+`;
+
+export const syncPreviewModalTemplate = `
+<div id="sync-preview-modal" class="modal-container">
+	<div class="modal-bg"></div>
+	<div class="modal sync-preview-modal">
+		<div class="modal-header">
+			<div class="modal-title" data-i18n="syncPreviewTitle">Review sync changes</div>
+		</div>
+		<div class="modal-content">
+			<div id="sync-preview-summary" class="sync-preview-summary"></div>
+			<div id="sync-preview-details" class="sync-preview-details"></div>
+			<div id="sync-preview-status" class="sync-action-status is-error" role="status"></div>
+		</div>
+		<div class="modal-button-container">
+			<button type="button" id="sync-preview-cancel-btn" data-i18n="cancel">Cancel</button>
+			<button type="button" id="sync-preview-confirm-btn" class="mod-cta" data-i18n="syncPreviewConfirm">Apply and sync</button>
+		</div>
+	</div>
+</div>
+`;

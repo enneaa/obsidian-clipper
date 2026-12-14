@@ -47,7 +47,7 @@ Hotkeys let you open Web Clipper, start a quick clip, or toggle the highlighter 
 - **Export all settings** — download all settings, templates, and properties.
 - **Import all settings** — import settings, templates, and properties from a file. This replaces your current configuration.
 - **Export migration package** — download a versioned package with templates, properties, reader, interpreter, and general settings. Cloud/Chat configuration, history, statistics, and secrets such as API keys are not included.
-- **Import migration package** — preview what will be added or overwritten, then confirm. Templates are added as new copies with de-duplicated names; settings are overwritten. Packages from older schema versions are migrated, while packages from a newer version are rejected. If the import fails, your existing configuration is left unchanged.
+- **Import migration package** — preview what will be added or overwritten, then confirm. Templates are added as new copies with de-duplicated names; settings are overwritten. Packages from older schema versions are migrated, while packages from a newer version are rejected. Schema v2 packages include sync metadata, and older versions of Web Clipper refuse them instead of importing them silently. If the import fails, your existing configuration is left unchanged.
 
 ## Reader
 
@@ -76,6 +76,20 @@ The Cloud section configures where **Save to cloud** stores clipped notes.
 - Use **Test connection** in the target editor to check the configuration before saving.
 
 Supported target types include WebDAV, S3-compatible storage, Git repositories, SiYuan, Fast Note, and TickTick / Dida365.
+
+## Sync
+
+The Sync section keeps templates, properties, reader, interpreter, and general settings consistent across devices. It is independent from **Save to cloud**, which stores clipped notes.
+
+- **Enable sync** — turn configuration sync on. When it is off, or when no target is selected, Web Clipper never contacts the network.
+- **Sync target** — choose a configured Git, WebDAV, or S3 target. TickTick, SiYuan, and Fast Note are not supported because they are not file-based.
+- **Passphrase** — set or change the passphrase used to encrypt the sync file. It is kept in memory for the current settings session only: it is never written to storage and never sent to the cloud. Losing the passphrase makes the synced file unrecoverable.
+- **Sync now** — reads `.obsidian-web-clipper/sync.json` from the target, shows a preview of what will be added, updated, or deleted, and only writes after you confirm.
+- **Last sync** — shows the result of the previous sync.
+
+The remote file is encrypted with AES-GCM using a key derived from your passphrase with PBKDF2 (SHA-256, random salt and IV). The file contains only an encryption envelope; configuration values are never stored in plaintext. Cloud and Chat credentials, API keys, history, and statistics are not synced.
+
+Conflicts are resolved per section with last-write-wins based on the latest package timestamp. Templates are merged by template ID and property types by name; deletions are propagated with tombstones, so a template deleted on one device is not re-added by another.
 
 ## Interpreter
 

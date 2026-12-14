@@ -259,6 +259,61 @@ describe('migration package parsing and versions', () => {
 	});
 });
 
+describe('migration schema v2', () => {
+	it('keeps template and property ids plus sync metadata for sync packages', () => {
+		const sync = {
+			deviceId: 'device-a',
+			revision: 3,
+			updatedAt: '2026-12-14T09:00:00.000Z',
+			tombstones: { templates: ['deleted-template'], properties: ['oldProperty'] },
+		};
+		const migrationPackage = buildMigrationPackage(storageFixture(), {
+			appVersion: '2.0.0',
+			includeIds: true,
+			sync,
+		});
+
+		expect(migrationPackage.schemaVersion).toBe(2);
+		expect(migrationPackage.data.templates?.[0].id).toBe('t1');
+		expect(migrationPackage.data.templates?.[0].properties?.[0].id).toBe('p1');
+
+		const parsed = parseMigrationPackage(JSON.parse(serializeMigrationPackage(migrationPackage)));
+		expect(parsed.schemaVersion).toBe(2);
+		expect(parsed.sync).toEqual(sync);
+		expect(parsed.data.templates?.[0].id).toBe('t1');
+	});
+
+	it('still reads v1 packages and strips ids', () => {
+		const parsed = parseMigrationPackage({
+			schemaVersion: 1,
+			data: { templates: [baseTemplate()], properties: [{ name: 'title', type: 'text' }] },
+		});
+
+		expect(parsed.schemaVersion).toBe(1);
+		expect(parsed.sync).toBeUndefined();
+		expect(parsed.data.templates?.[0].id).toBeUndefined();
+	});
+
+	it('rejects malformed v2 sync metadata', () => {
+		expect(() => parseMigrationPackage({
+			schemaVersion: 2,
+			data: { templates: [] },
+			sync: { deviceId: 'device-a' },
+		})).toThrow(MigrationPackageError);
+
+		expect(() => parseMigrationPackage({
+			schemaVersion: 2,
+			data: { templates: [] },
+			sync: {
+				deviceId: 'device-a',
+				revision: 1,
+				updatedAt: '2026-12-14T09:00:00.000Z',
+				tombstones: { templates: 'nope', properties: [] },
+			},
+		})).toThrow(MigrationPackageError);
+	});
+});
+
 describe('migration package preview', () => {
 	it('previews template de-duplication and property changes', () => {
 		const migrationPackage = parseMigrationPackage({
@@ -286,7 +341,7 @@ describe('migration package preview', () => {
 		expect(preview.settings.general).toBe(true);
 		expect(preview.settings.reader).toBe(false);
 		expect(preview.settings.interpreter).toBe(true);
-		expect(preview.migratedFrom).toBeNull();
+		expect(preview.migratedFrom).toBe(1);
 	});
 
 	it('flags invalid templates instead of planning them', () => {

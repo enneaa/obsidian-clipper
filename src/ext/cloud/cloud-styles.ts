@@ -104,4 +104,77 @@ export const cloudStyles = `
 .mod-rtl .cloud-target-icon {
 	mask-position: 100% 50%;
 }
+
+
+// Configuration sync
+.sync-note {
+	margin-top: 0.75rem;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+}
+
+.sync-note.is-muted {
+	opacity: 0.8;
+}
+
+.sync-action-status {
+	min-height: 1rem;
+	margin-top: 0.5rem;
+	font-size: var(--font-ui-smaller);
+}
+
+.sync-action-status.is-success {
+	color: var(--text-accent);
+}
+
+.sync-action-status.is-error {
+	color: var(--text-error);
+}
+
+.modal.sync-preview-modal {
+	width: min(640px, calc(100vw - 2rem));
+}
+
+.sync-preview-summary {
+	margin-bottom: 0.75rem;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.sync-preview-details {
+	max-height: 55vh;
+	overflow-y: auto;
+}
+
+.sync-preview-section {
+	margin-bottom: 1rem;
+}
+
+.sync-preview-section h3 {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0 0 0.375rem;
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.sync-preview-status-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: 400;
+}
+
+.sync-preview-line {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: 0.125rem;
+}
+
+.sync-preview-muted {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
 `;

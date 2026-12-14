@@ -93,6 +93,11 @@ export interface RemoteClient {
 	createTask?(task: CreateTaskInput): Promise<void>;
 	// Used by the settings UI to populate the project picker.
 	listProjects?(): Promise<TickTickProject[]>;
+	// File-based targets implement this so configuration sync can read back
+	// the remote file. Returns null when the file does not exist.
+	download?(path: string): Promise<string | null>;
+	// Optional hook to make sure the parent folder exists before writing.
+	preparePath?(path: string): Promise<void>;
 }
 
 // Remote target interface - all adapters must implement this

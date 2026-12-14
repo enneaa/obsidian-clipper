@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { compressToUTF16 } from 'lz-string';
+import browser from '../../../utils/browser-polyfill';
+import { templates } from '../../../managers/template-manager';
+import { gitRepoTarget } from '../adapters/git-repo';
+import { RemoteClient } from '../types';
+import { decryptSyncPayload, encryptSyncPayload } from './sync-crypto';
+import {
+	SYNC_FILE_PATH,
+	SyncError,
+	applyPendingSync,
+	cancelPendingSync,
+	prepareSync,
+} from './sync-engine';
+
+const PASSPHRASE = 'correct horse battery staple';
+const ITERATIONS = 10_000;
+
+function templateFixture() {
+	return {
+		id: 't1',
+		name: 'Article',
+		behavior: 'create',
+		noteNameFormat: '{{title}}',
+		path: 'Clippings',
+		noteContentFormat: '{{content}}',
+		properties: [{ id: 'p1', name: 'title', value: '{{title}}', type: 'text' }],
+		triggers: ['example.com'],
+	};
+}
+
+function syncSettings(overrides: Record<string, unknown> = {}) {
+	return {
+		enabled: true,
+		targetType: 'gitRepo',
+		targetId: 'g1',
+		deviceId: 'device-a',
+		lastSyncAt: '',
+		lastRevision: 0,
+		lastStatus: 'never',
+		...overrides,
+	};
+}
+
+function storageFixture(settingsOverrides: Record<string, unknown> = {}) {
+	return {
+		general_settings: {
+			showMoreActionsButton: true,
+			betaFeatures: false,
+			legacyMode: false,
+			silentOpen: false,
+			openBehavior: 'popup',
+			saveBehavior: 'addToObsidian',
+		},
+		vaults: ['My Vault'],
+		highlighter_settings: {
+			highlighterEnabled: true,
+			alwaysShowHighlights: false,
+			highlightBehavior: 'highlight-inline',
+		},
+		reader_settings: {
+			fontSize: 16,
+			lineHeight: 1.6,
+			maxWidth: 38,
+			appearance: 'auto',
+			fonts: [],
+			defaultFont: '',
+			blendImages: true,
+			colorLinks: false,
+			followLinks: true,
+			pinPlayer: true,
+			autoScroll: true,
+			highlightActiveLine: true,
+			customCss: '',
+		},
+		interpreter_settings: {
+			interpreterModel: '',
+			models: [],
+			providers: [{ id: 'p1', name: 'OpenAI', baseUrl: 'https://api.example.com', apiKey: 'sk-local' }],
+			interpreterEnabled: false,
+			interpreterAutoRun: false,
+			defaultPromptContext: '',
+		},
+		property_types: [{ name: 'title', type: 'text' }],
+		template_list: ['t1'],
+		template_t1: [compressToUTF16(JSON.stringify(templateFixture()))],
+		sync_settings: syncSettings(settingsOverrides),
+	};
+}
+
+function clone<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function mockStorage(fixture: Record<string, any> = storageFixture()) {
+	let syncData = clone(fixture);
+	let localData: Record<string, any> = {};
+	if (syncData.sync_settings) {
+		localData.sync_settings = clone(syncData.sync_settings);
+		delete syncData.sync_settings;
+	}
+
+	const syncGet = vi.spyOn(browser.storage.sync, 'get').mockImplementation(async (keys?: any) => {
+		if (keys === null || keys === undefined) return clone(syncData);
+		const requested = Array.isArray(keys) ? keys : [keys];
+		const result: Record<string, any> = {};
+		for (const key of requested) {
+			if (key in syncData) result[key] = clone(syncData[key]);
+		}
+		return result;
+	});
+	const syncSet = vi.spyOn(browser.storage.sync, 'set').mockImplementation(async (items: any) => {
+		Object.assign(syncData, clone(items));
+	});
+	const syncRemove = vi.fn(async (keys: string[]) => {
+		for (const key of keys) delete syncData[key];
+	});
+	(browser.storage.sync as any).remove = syncRemove;
+
+	const localGet = vi.spyOn(browser.storage.local, 'get').mockImplementation(async (keys?: any) => {
+		if (keys === null || keys === undefined) return clone(localData);
+		const requested = Array.isArray(keys) ? keys : [keys];
+		const result: Record<string, any> = {};
+		for (const key of requested) {
+			if (key in localData) result[key] = clone(localData[key]);
+		}
+		return result;
+	});
+	const localSet = vi.spyOn(browser.storage.local, 'set').mockImplementation(async (items: any) => {
+		Object.assign(localData, clone(items));
+	});
+
+	return {
+		syncGet,
+		syncSet,
+		syncRemove,
+		localGet,
+		localSet,
+		getSync: () => syncData,
+		getLocal: () => localData,
+	};
+}
+
+function mockGitTarget(client: Partial<RemoteClient>) {
+	vi.spyOn(gitRepoTarget, 'list').mockResolvedValue([{
+		type: 'gitRepo',
+		id: 'g1',
+		name: 'Git',
+		provider: 'github',
+		owner: 'owner',
+		repo: 'repo',
+		branch: 'main',
+	}] as any);
+	return vi.spyOn(gitRepoTarget, 'createClient').mockReturnValue({
+		upload: vi.fn(async () => {}),
+		ping: vi.fn(async () => {}),
+		...client,
+	} as RemoteClient);
+}
+
+async function encryptedRemotePayload(pkg: unknown, passphrase = PASSPHRASE): Promise<string> {
+	return JSON.stringify(await encryptSyncPayload(JSON.stringify(pkg), passphrase, ITERATIONS));
+}
+
+beforeEach(() => {
+	templates.splice(0, templates.length);
+	cancelPendingSync();
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	delete (browser.storage.sync as any).remove;
+	templates.splice(0, templates.length);
+	cancelPendingSync();
+});
+
+describe('sync engine configuration guards', () => {
+	it('does not contact the target when sync is disabled', async () => {
+		mockStorage(storageFixture({ enabled: false }));
+		const listSpy = vi.spyOn(gitRepoTarget, 'list');
+		const download = vi.fn();
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({ code: 'disabled' });
+		expect(listSpy).not.toHaveBeenCalled();
+		expect(download).not.toHaveBeenCalled();
+	});
+
+	it('does not contact the target when no target is configured', async () => {
+		mockStorage(storageFixture({ targetId: null }));
+		const listSpy = vi.spyOn(gitRepoTarget, 'list');
+		const download = vi.fn();
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({ code: 'not_configured' });
+		expect(listSpy).not.toHaveBeenCalled();
+		expect(download).not.toHaveBeenCalled();
+	});
+});
+
+describe('sync engine prepare and apply', () => {
+	it('does not write locally or remotely before the user confirms', async () => {
+		const storage = mockStorage();
+		const download = vi.fn(async () => null);
+		const upload = vi.fn(async () => {});
+		mockGitTarget({ download, upload });
+
+		const preview = await prepareSync({ decryptPassphrase: PASSPHRASE });
+
+		expect(preview.remoteExists).toBe(false);
+		expect(preview.revision).toBe(1);
+		expect(download).toHaveBeenCalledWith(SYNC_FILE_PATH);
+		expect(upload).not.toHaveBeenCalled();
+		expect(storage.syncSet).not.toHaveBeenCalled();
+		expect(storage.getSync().general_settings).toEqual(storageFixture().general_settings);
+	});
+
+	it('uploads an encrypted v2 package and then applies it locally', async () => {
+		const storage = mockStorage();
+		const uploaded: string[] = [];
+		mockGitTarget({
+			download: vi.fn(async () => null),
+			upload: vi.fn(async (_path: string, content: string) => {
+				uploaded.push(content);
+			}),
+		});
+
+		await prepareSync({ decryptPassphrase: PASSPHRASE });
+		const result = await applyPendingSync();
+
+		expect(result.revision).toBe(1);
+		expect(uploaded).toHaveLength(1);
+
+		// The remote payload must not contain plaintext configuration.
+		expect(uploaded[0]).not.toContain('My Vault');
+		expect(uploaded[0]).not.toContain('Article');
+		expect(uploaded[0]).not.toContain('sk-local');
+
+		const decrypted = await decryptSyncPayload(JSON.parse(uploaded[0]), PASSPHRASE);
+		const remotePackage = JSON.parse(decrypted);
+		expect(remotePackage.schemaVersion).toBe(2);
+		expect(remotePackage.sync.deviceId).toBe('device-a');
+		expect(remotePackage.data.general.vaults).toEqual(['My Vault']);
+		expect(remotePackage.data.templates[0].id).toBe('t1');
+		expect(remotePackage.data.interpreter.providers[0].apiKey).toBeUndefined();
+
+		expect(storage.getLocal().sync_settings.lastStatus).toBe('success');
+		expect(storage.getSync().template_list).toEqual(['t1']);
+		expect(storage.getSync().interpreter_settings.providers[0].apiKey).toBe('sk-local');
+		expect(storage.getLocal().sync_baseline).toBeTruthy();
+	});
+
+	it('rejects a wrong passphrase and changes nothing', async () => {
+		const storage = mockStorage();
+		const remote = await encryptedRemotePayload({ schemaVersion: 2, data: {} }, 'a different passphrase');
+		mockGitTarget({ download: vi.fn(async () => remote) });
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({
+			code: 'wrong_passphrase',
+		});
+		expect(storage.syncSet).not.toHaveBeenCalled();
+	});
+
+	it('rejects remote packages created by a newer schema version', async () => {
+		const storage = mockStorage();
+		const remote = await encryptedRemotePayload({
+			schemaVersion: 3,
+			exportedAt: '2026-12-14T00:00:00.000Z',
+			appVersion: '9.0.0',
+			data: { templates: [] },
+			sync: {
+				deviceId: 'future',
+				revision: 1,
+				updatedAt: '2026-12-14T00:00:00.000Z',
+				tombstones: { templates: [], properties: [] },
+			},
+		});
+		mockGitTarget({ download: vi.fn(async () => remote) });
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toMatchObject({
+			code: 'future_version',
+		});
+		expect(storage.syncSet).not.toHaveBeenCalled();
+	});
+
+	it('does not modify local configuration when the upload fails', async () => {
+		const storage = mockStorage();
+		mockGitTarget({
+			download: vi.fn(async () => null),
+			upload: vi.fn(async () => {
+				throw new Error('offline');
+			}),
+		});
+
+		await prepareSync({ decryptPassphrase: PASSPHRASE });
+		const before = clone(storage.getSync());
+		await expect(applyPendingSync()).rejects.toMatchObject({ code: 'network' });
+
+		const after = storage.getSync();
+		expect(after.general_settings).toEqual(before.general_settings);
+		expect(after.reader_settings).toEqual(before.reader_settings);
+		expect(after.template_list).toEqual(before.template_list);
+		expect(after.property_types).toEqual(before.property_types);
+		expect(storage.getLocal().sync_settings.lastStatus).toBe('failed');
+	});
+
+	it('does not modify local configuration when reading the remote file fails', async () => {
+		const storage = mockStorage();
+		mockGitTarget({
+			download: vi.fn(async () => {
+				throw new Error('network down');
+			}),
+		});
+
+		await expect(prepareSync({ decryptPassphrase: PASSPHRASE })).rejects.toBeInstanceOf(SyncError);
+		expect(storage.syncSet).not.toHaveBeenCalled();
+	});
+
+	it('requires a passphrase before any target request', async () => {
+		mockStorage();
+		const createClient = vi.spyOn(gitRepoTarget, 'createClient');
+
+		await expect(prepareSync({ decryptPassphrase: '' })).rejects.toMatchObject({ code: 'passphrase_required' });
+		expect(createClient).not.toHaveBeenCalled();
+	});
+});

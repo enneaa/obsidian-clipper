@@ -84,6 +84,39 @@ export class WebdavClient implements RemoteClient {
 		}
 	}
 
+	async download(path: string): Promise<string | null> {
+		const fullPath = path.replace(/^\//, '');
+		const response = await fetch(`${this.baseUrl}/${fullPath}`, {
+			method: 'GET',
+			headers: { 'Authorization': this.getAuthHeader() }
+		});
+
+		if (response.status === 404) return null;
+		if (!response.ok) {
+			throw new Error(`WebDAV download error: ${response.status} ${response.statusText}`);
+		}
+		return response.text();
+	}
+
+	/**
+	 * Create missing parent collections. MKCOL on an existing collection
+	 * returns 405 on most servers; 301 is returned by a few proxies.
+	 */
+	async preparePath(path: string): Promise<void> {
+		const segments = path.replace(/^\//, '').split('/').slice(0, -1);
+		let current = '';
+		for (const segment of segments) {
+			current = current ? `${current}/${segment}` : segment;
+			const response = await fetch(`${this.baseUrl}/${current}`, {
+				method: 'MKCOL',
+				headers: { 'Authorization': this.getAuthHeader() }
+			});
+			if (!response.ok && response.status !== 405 && response.status !== 301) {
+				throw new Error(`WebDAV MKCOL error: ${response.status}`);
+			}
+		}
+	}
+
 	async ping(): Promise<void> {
 		// Test by doing PROPFIND on root
 		const response = await fetch(this.baseUrl, {

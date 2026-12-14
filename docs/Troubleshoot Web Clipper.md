@@ -36,6 +36,19 @@ If you don't see any content in Obsidian when you click **Add to Obsidian**:
 - **Cloud or Chat settings were not imported** — Cloud and Chat configuration is intentionally excluded from migration packages. Configure those integrations again on the new device.
 - **Templates already exist** — imported templates are added as new copies with names like `Template (1)`. Existing templates are never overwritten.
 
+### Sync does nothing or fails
+
+The Sync section is in **Settings** → **Sync**. Sync only runs when it is enabled and a Git, WebDAV, or S3 target is selected; otherwise no network request is made.
+
+- **Set a passphrase first** — the passphrase is not stored, so it must be entered again after reloading the settings page. Use **Set passphrase** before **Sync now**.
+- **Wrong passphrase** — the remote file cannot be decrypted and nothing is changed. If you recently changed the passphrase, enter the previous passphrase under **Current passphrase**; the next sync re-encrypts the file with the new one.
+- **Lost passphrase** — there is no recovery. Delete `.obsidian-web-clipper/sync.json` from the target and run a first sync with a new passphrase, or restore the file from a backup.
+- **Remote file created by a newer version** — update Web Clipper on this device before syncing. A newer schema is rejected instead of being partially imported.
+- **WebDAV upload fails** — make sure the target account can create the `.obsidian-web-clipper` folder. The folder is created automatically when the server allows it.
+- **Network failure** — the remote file is written before local configuration, so a failed upload leaves the local configuration untouched. Retry with **Sync now**.
+- **Unexpected merge result** — **Sync now** always shows a preview first. Cancel to leave both sides unchanged, or review which side wins each section before applying.
+- **Cloud or Chat settings are missing** — those credentials and settings are intentionally excluded from sync. Configure them on each device.
+
 ## Linux
 
 #### Obsidian does not open
