@@ -46,6 +46,8 @@ Hotkeys let you open Web Clipper, start a quick clip, or toggle the highlighter 
 - **Reset default template** — remove changes you have made to the default template.
 - **Export all settings** — download all settings, templates, and properties.
 - **Import all settings** — import settings, templates, and properties from a file. This replaces your current configuration.
+- **Export migration package** — download a versioned package with templates, properties, reader, interpreter, and general settings. Cloud/Chat configuration, history, statistics, and secrets such as API keys are not included.
+- **Import migration package** — preview what will be added or overwritten, then confirm. Templates are added as new copies with de-duplicated names; settings are overwritten. Packages from older schema versions are migrated, while packages from a newer version are rejected. If the import fails, your existing configuration is left unchanged.
 
 ## Reader
 

@@ -489,6 +489,84 @@
 	"loading": {
 		"message": "正在加载…"
 	},
+	"migrationExportFailed": {
+		"message": "无法导出迁移包。"
+	},
+	"migrationExportPackage": {
+		"message": "导出迁移包"
+	},
+	"migrationExportPackageDescription": {
+		"message": "将模板、属性、阅读、解释器与通用设置导出为单个带版本的文件。不包含 Cloud 与 AI API 密钥。"
+	},
+	"migrationExportSuccess": {
+		"message": "迁移包已导出。"
+	},
+	"migrationFutureVersion": {
+		"message": "此迁移包由更高版本的 Web Clipper 创建，无法导入。"
+	},
+	"migrationImportConfirm": {
+		"message": "导入迁移包"
+	},
+	"migrationImportFailed": {
+		"message": "无法导入迁移包。现有配置保持不变。"
+	},
+	"migrationImportPackage": {
+		"message": "导入迁移包"
+	},
+	"migrationImportPackageDescription": {
+		"message": "导入前可预览将新增或覆盖的内容。模板会作为新副本添加。"
+	},
+	"migrationImportSuccess": {
+		"message": "迁移包已导入，正在重新加载设置…"
+	},
+	"migrationInvalidPackage": {
+		"message": "此文件不是有效的 Web Clipper 迁移包。"
+	},
+	"migrationPreviewGeneral": {
+		"message": "通用设置将被覆盖。"
+	},
+	"migrationPreviewInterpreter": {
+		"message": "解释器设置将被覆盖。"
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "无效模板：$1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "没有属性变更。"
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "没有新模板。"
+	},
+	"migrationPreviewProperties": {
+		"message": "属性"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "新增：$1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "覆盖：$1"
+	},
+	"migrationPreviewProviders": {
+		"message": "不包含 API 密钥，请重新输入以下提供方的密钥：$1"
+	},
+	"migrationPreviewReader": {
+		"message": "阅读设置将被覆盖。"
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2（已重命名以避免重名）"
+	},
+	"migrationPreviewSettings": {
+		"message": "设置"
+	},
+	"migrationPreviewSummary": {
+		"message": "导出于 $1 · 应用 $2 · Schema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "要添加的模板"
+	},
+	"migrationPreviewTitle": {
+		"message": "预览迁移包"
+	},
 	"modelName": {
 		"message": "模型名称"
 	},

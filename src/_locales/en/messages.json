@@ -498,6 +498,84 @@
 	"loading": {
 		"message": "Loading…"
 	},
+	"migrationExportFailed": {
+		"message": "Could not export the migration package."
+	},
+	"migrationExportPackage": {
+		"message": "Export migration package"
+	},
+	"migrationExportPackageDescription": {
+		"message": "Download templates, properties, reader, interpreter, and general settings as a single versioned file. Cloud and AI API keys are not included."
+	},
+	"migrationExportSuccess": {
+		"message": "Migration package exported."
+	},
+	"migrationFutureVersion": {
+		"message": "This migration package was created by a newer version of Web Clipper and can't be imported."
+	},
+	"migrationImportConfirm": {
+		"message": "Import package"
+	},
+	"migrationImportFailed": {
+		"message": "Could not import the migration package. Your existing configuration is unchanged."
+	},
+	"migrationImportPackage": {
+		"message": "Import migration package"
+	},
+	"migrationImportPackageDescription": {
+		"message": "Review what will be added or overwritten before importing. Templates are added as new copies."
+	},
+	"migrationImportSuccess": {
+		"message": "Migration package imported. Reloading settings…"
+	},
+	"migrationInvalidPackage": {
+		"message": "This file is not a valid Web Clipper migration package."
+	},
+	"migrationPreviewGeneral": {
+		"message": "General settings will be overwritten."
+	},
+	"migrationPreviewInterpreter": {
+		"message": "Interpreter settings will be overwritten."
+	},
+	"migrationPreviewInvalidTemplates": {
+		"message": "Invalid templates: $1"
+	},
+	"migrationPreviewNoProperties": {
+		"message": "No property changes."
+	},
+	"migrationPreviewNoTemplates": {
+		"message": "No new templates."
+	},
+	"migrationPreviewProperties": {
+		"message": "Properties"
+	},
+	"migrationPreviewPropertiesAdded": {
+		"message": "Add: $1"
+	},
+	"migrationPreviewPropertiesOverwritten": {
+		"message": "Overwrite: $1"
+	},
+	"migrationPreviewProviders": {
+		"message": "API keys are not included. Re-enter keys for: $1"
+	},
+	"migrationPreviewReader": {
+		"message": "Reader settings will be overwritten."
+	},
+	"migrationPreviewRenamed": {
+		"message": "$1 → $2 (renamed to avoid duplicates)"
+	},
+	"migrationPreviewSettings": {
+		"message": "Settings"
+	},
+	"migrationPreviewSummary": {
+		"message": "Exported $1 · App $2 · Schema v$3"
+	},
+	"migrationPreviewTemplates": {
+		"message": "Templates to add"
+	},
+	"migrationPreviewTitle": {
+		"message": "Review migration package"
+	},
 	"modelName": {
 		"message": "Display name"
 	},

@@ -25,6 +25,17 @@ If you don't see any content in Obsidian when you click **Add to Obsidian**:
 - Check that your vault name in Web Clipper settings exactly matches your *vault name* in Obsidian *not the vault path*.
 - Check that the folder name is correctly formatted.
 
+### A migration package won't import
+
+**Export migration package** and **Import migration package** are in **Settings** → **General** → **Advanced**. Import always shows a preview before anything is written, and a failed import leaves your current configuration untouched.
+
+- **The file is rejected** — make sure you selected the JSON file created by **Export migration package**, not an individual template or an **Export all settings** file.
+- **Newer version message** — the package was created by a newer version of Web Clipper. Update the extension on this device, then try again. Older packages are migrated automatically.
+- **Invalid templates are listed** — one or more templates in the package are missing required fields or use an unsupported property type. The import button stays disabled until those templates are removed from the package.
+- **API keys are missing** — API keys and other secrets are never exported. After importing, re-enter keys for the providers listed in the preview. Keys already stored on this device are kept for providers with the same ID.
+- **Cloud or Chat settings were not imported** — Cloud and Chat configuration is intentionally excluded from migration packages. Configure those integrations again on the new device.
+- **Templates already exist** — imported templates are added as new copies with names like `Template (1)`. Existing templates are never overwritten.
+
 ## Linux
 
 #### Obsidian does not open
