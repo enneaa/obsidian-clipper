@@ -43,7 +43,8 @@ export let generalSettings: Settings = {
 		saveFile: 0,
 		copyToClipboard: 0,
 		share: 0,
-		readerMode: 0
+		readerMode: 0,
+		cloud: 0
 	},
 	history: [],
 	ratings: [],
@@ -65,7 +66,7 @@ interface StorageData {
 		legacyMode?: boolean;
 		silentOpen?: boolean;
 		openBehavior?: boolean | 'popup' | 'embedded';
-		saveBehavior?: 'addToObsidian' | 'copyToClipboard' | 'saveFile';
+		saveBehavior?: 'addToObsidian' | 'copyToClipboard' | 'saveFile' | 'saveToCloud';
 	};
 	vaults?: string[];
 	highlighter_settings?: {
@@ -157,7 +158,8 @@ export async function loadSettings(): Promise<Settings> {
 			saveFile: 0,
 			copyToClipboard: 0,
 			share: 0,
-			readerMode: 0
+			readerMode: 0,
+			cloud: 0
 		},
 		history: [],
 		ratings: [],
@@ -289,7 +291,7 @@ export async function incrementStat(
 	title?: string
 ): Promise<void> {
 	const settings = await loadSettings();
-	settings.stats[action]++;
+	settings.stats[action] = (settings.stats[action] ?? 0) + 1;
 	await saveSettings(settings);
 
 	// Add history entry if URL is provided

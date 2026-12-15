@@ -24,6 +24,8 @@ import { addBrowserClassToHtml } from '../utils/browser-detection';
 import { initializeMenu } from '../managers/menu';
 import { addMenuItemListener } from '../managers/menu';
 import { translatePage, getCurrentLanguage, setLanguage, getAvailableLanguages, getMessage, setupLanguageAndDirection } from '../utils/i18n';
+import { getSettingsPlugins, SettingsPluginContext } from './plugin-system';
+import { initExtensions } from '../ext/index';
 
 declare global {
 	interface Window {
@@ -76,6 +78,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 			initializeSidebar();
 			initializeAutoSave();
 			initializeMenu('more-actions-btn', 'template-actions-menu');
+
+			// Initialize the cloud storage module (section, sidebar item, modal).
+			initExtensions();
+			const settingsCtx: SettingsPluginContext = { root: document.documentElement };
+			for (const plugin of getSettingsPlugins()) {
+				if (plugin.init) {
+					try {
+						await plugin.init(settingsCtx);
+					} catch (error) {
+						console.error(`Settings plugin ${plugin.id} init failed:`, error);
+					}
+				}
+			}
 
 			createIcons({ icons });
 

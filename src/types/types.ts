@@ -92,10 +92,11 @@ export interface Settings {
 		copyToClipboard: number;
 		share: number;
 		readerMode: number;
+		cloud: number;
 	};
 	history: HistoryEntry[];
 	ratings: Rating[];
-	saveBehavior: 'addToObsidian' | 'saveFile' | 'copyToClipboard';
+	saveBehavior: 'addToObsidian' | 'saveFile' | 'copyToClipboard' | 'saveToCloud';
 }
 
 export interface ModelConfig {
@@ -109,7 +110,7 @@ export interface ModelConfig {
 export interface HistoryEntry {
 	datetime: string;
 	url: string;
-	action: 'addToObsidian' | 'saveFile' | 'copyToClipboard' | 'share' | 'readerMode';
+	action: 'addToObsidian' | 'saveFile' | 'copyToClipboard' | 'share' | 'readerMode' | 'cloud';
 	title?: string;
 	vault?: string;
 	path?: string;

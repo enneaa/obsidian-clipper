@@ -5,6 +5,8 @@ import { generateFrontmatter, saveToObsidian } from '../utils/obsidian-note-crea
 import { extractPageContent, initializePageContent } from '../utils/content-extractor';
 import { compileTemplate } from '../utils/template-compiler';
 import { initializeIcons, getPropertyTypeIcon } from '../icons/icons';
+import { getPopupPlugins, PopupPluginContext } from './plugin-system';
+import { initExtensions } from '../ext/index';
 import { findMatchingTemplate, initializeTriggers } from '../utils/triggers';
 import { getLocalStorage, setLocalStorage, loadSettings, generalSettings, Settings } from '../utils/storage-utils';
 import { escapeHtml, unescapeValue } from '../utils/string-utils';
@@ -299,6 +301,19 @@ document.addEventListener('DOMContentLoaded', async function() {
 
 	const isSidePanel = document.documentElement.classList.contains('is-side-panel');
 
+	// Initialize the cloud storage module and run its popup hooks.
+	initExtensions();
+	const pluginCtx: PopupPluginContext = {};
+	for (const plugin of getPopupPlugins()) {
+		if (plugin.init) {
+			try {
+				await plugin.init(pluginCtx);
+			} catch (error) {
+				console.error(`Plugin ${plugin.id} init failed:`, error);
+			}
+		}
+	}
+
 	try {
 		// Get the active tab via background script to handle Firefox compatibility
 		const response = await browser.runtime.sendMessage({ action: "getActiveTab" }) as { tabId?: number; error?: string };
@@ -392,6 +407,20 @@ document.addEventListener('DOMContentLoaded', async function() {
 				await initializeUI();
 
 				determineMainAction();
+
+				// The cloud module owns the label for the saveToCloud action.
+				if (loadedSettings.saveBehavior === 'saveToCloud') {
+					const cloudPlugin = getPopupPlugins().find(plugin => plugin.id === 'cloud');
+					if (cloudPlugin?.getSaveToCloudAction) {
+						try {
+							const action = await cloudPlugin.getSaveToCloudAction();
+							const mainButton = document.getElementById('clip-btn');
+							if (action && mainButton) mainButton.textContent = action.label;
+						} catch (error) {
+							console.warn('Failed to get cloud action label:', error);
+						}
+					}
+				}
 
 				const showMoreActionsButton = document.getElementById('show-variables');
 				if (showMoreActionsButton) {
@@ -1286,6 +1315,18 @@ async function handleSaveToDownloads() {
 	}
 }
 
+async function handleSaveToCloud(): Promise<void> {
+	const cloudPlugin = getPopupPlugins().find(plugin => plugin.id === 'cloud');
+	if (!cloudPlugin?.getSaveToCloudAction) return;
+
+	try {
+		const action = await cloudPlugin.getSaveToCloudAction();
+		if (action) await action.handler();
+	} catch (error) {
+		console.error('Failed to save to cloud:', error);
+	}
+}
+
 function determineMainAction() {
 	const mainButton = document.getElementById('clip-btn');
 	const moreDropdown = document.getElementById('more-dropdown');
@@ -1310,6 +1351,14 @@ function determineMainAction() {
 			// Add direct actions to secondary
 			addSecondaryAction(secondaryActions, 'addToObsidian', () => handleClipObsidian());
 			addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
+			break;
+		case 'saveToCloud':
+			mainButton.textContent = 'Save to cloud';
+			mainButton.onclick = () => handleSaveToCloud();
+			// Add direct actions to secondary
+			addSecondaryAction(secondaryActions, 'addToObsidian', () => handleClipObsidian());
+			addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
+			addSecondaryAction(secondaryActions, 'saveFile', handleSaveToDownloads);
 			break;
 		default: // 'addToObsidian'
 			mainButton.textContent = getMessage('addToObsidian');
