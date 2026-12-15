@@ -155,7 +155,8 @@
 		padding: 0.625rem;
 		border-top: 1px solid var(--divider-color);
 		background-color: var(--background-primary);
-		overflow: hidden;
+		// The more menu opens upward out of the footer; clipping here cut it off.
+		overflow: visible;
 		button {
 			font-weight: var(--clipper-button-font-weight);
 			font-size: var(--clipper-button-font-size);
