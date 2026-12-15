@@ -4,6 +4,7 @@
  */
 
 import { RemoteClient, UploadMode, SiyuanConfig } from '../types';
+import { cloudFetch } from './fetch';
 
 interface SiyuanClientOptions {
 	endpoint: string;
@@ -38,7 +39,7 @@ export class SiyuanClient implements RemoteClient {
 
 	private async request<T = any>(path: string, body: any): Promise<SiyuanApiResponse<T>> {
 		const url = `${this.endpoint}${path}`;
-		const response = await fetch(url, {
+		const response = await cloudFetch(url, {
 			method: 'POST',
 			headers: {
 				'Authorization': `Token ${this.token}`,

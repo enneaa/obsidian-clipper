@@ -92,9 +92,13 @@ export async function executeRemoteUpload(request: UploadRequest): Promise<Uploa
 		};
 	} catch (error) {
 		console.error('Cloud upload error:', error);
+		const message = error instanceof Error ? error.message : '';
+		// A failed fetch (offline, DNS, blocked host) has no HTTP status, so give
+		// the user a connection message instead of the browser's own wording.
+		const networkFailure = error instanceof TypeError || /failed to fetch|networkerror|load failed|network request failed/i.test(message);
 		return {
 			success: false,
-			error: error instanceof Error ? error.message : 'cloudSaveFailed'
+			error: networkFailure ? 'cloudErrorNetwork' : (message || 'cloudSaveFailed')
 		};
 	}
 }

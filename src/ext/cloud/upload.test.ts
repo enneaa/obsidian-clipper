@@ -143,4 +143,56 @@ describe('executeRemoteUpload dispatch', () => {
 		expect(result.error).toBe('cloudTickTickErrorAuth');
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
+
+	test('maps a failed request to a connection error', async () => {
+		stubBrowser({
+			active_webdav_id: 'wd-1',
+			webdavs: [{
+				type: 'webdav',
+				id: 'wd-1',
+				name: 'WebDAV',
+				url: 'https://dav.example.com',
+				username: 'user',
+			}],
+		}, {
+			"webdav_wd-1": 'password',
+		});
+
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+		const result = await executeRemoteUpload({
+			title: 'Example',
+			content: 'Body',
+			template: { behavior: 'create', path: '' },
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.error).toBe('cloudErrorNetwork');
+	});
+
+	test('maps a rejected WebDAV login to an auth error', async () => {
+		stubBrowser({
+			active_webdav_id: 'wd-1',
+			webdavs: [{
+				type: 'webdav',
+				id: 'wd-1',
+				name: 'WebDAV',
+				url: 'https://dav.example.com',
+				username: 'user',
+			}],
+		}, {
+			"webdav_wd-1": 'wrong',
+		});
+
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(401)));
+
+		const result = await executeRemoteUpload({
+			title: 'Example',
+			content: 'Body',
+			template: { behavior: 'create', path: '' },
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.error).toBe('cloudErrorAuth');
+	});
 });

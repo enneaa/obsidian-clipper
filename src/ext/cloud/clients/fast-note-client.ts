@@ -4,6 +4,7 @@
  */
 
 import { RemoteClient, UploadMode, FastNoteConfig } from '../types';
+import { cloudFetch } from './fetch';
 
 interface FastNoteClientOptions {
 	endpoint: string;
@@ -33,7 +34,7 @@ export class FastNoteClient implements RemoteClient {
 	}
 
 	private async login(): Promise<void> {
-		const response = await fetch(`${this.endpoint}/auth/login`, {
+		const response = await cloudFetch(`${this.endpoint}/auth/login`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
@@ -66,7 +67,7 @@ export class FastNoteClient implements RemoteClient {
 			'Content-Type': 'application/json'
 		};
 
-		const response = await fetch(url, {
+		const response = await cloudFetch(url, {
 			method,
 			headers,
 			body: body ? JSON.stringify(body) : undefined
@@ -77,7 +78,7 @@ export class FastNoteClient implements RemoteClient {
 			this.token = null;
 			await this.ensureToken();
 			headers.Authorization = `Bearer ${this.token}`;
-			const retryResponse = await fetch(url, {
+			const retryResponse = await cloudFetch(url, {
 				method,
 				headers,
 				body: body ? JSON.stringify(body) : undefined

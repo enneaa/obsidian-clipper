@@ -4,6 +4,7 @@
  */
 
 import { RemoteClient, UploadMode, S3Config } from '../types';
+import { cloudFetch } from './fetch';
 
 interface S3ClientOptions {
 	endpoint: string;
@@ -12,6 +13,15 @@ interface S3ClientOptions {
 	accessKey: string;
 	secretKey: string;
 	pathStyle?: boolean;
+}
+
+/**
+ * SigV4 signs the URI as it is sent on the wire, so the canonical path has to
+ * percent-encode every segment. Note names contain spaces, and signing the raw
+ * path makes S3 reject the signature.
+ */
+function encodePath(path: string): string {
+	return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
 }
 
 export class S3Client implements RemoteClient {
@@ -33,11 +43,11 @@ export class S3Client implements RemoteClient {
 
 	private getUrl(key: string): string {
 		if (this.pathStyle) {
-			return `${this.endpoint}/${this.bucket}/${key}`;
+			return `${this.endpoint}/${this.bucket}/${encodePath(key)}`;
 		} else {
 			// Virtual-hosted style
 			const baseHost = this.endpoint.replace(/^https?:\/\/([^\/]+)/, '$1');
-			return `https://${this.bucket}.${baseHost}/${key}`;
+			return `https://${this.bucket}.${baseHost}/${encodePath(key)}`;
 		}
 	}
 
@@ -130,7 +140,7 @@ export class S3Client implements RemoteClient {
 		const amzDate = date.toISOString().replace(/[:\-]|\.\d{3}/g, '');
 		const dateStamp = amzDate.slice(0, 8);
 
-		const path = this.pathStyle ? `/${this.bucket}/${key}` : `/${key}`;
+		const path = encodePath(this.pathStyle ? `/${this.bucket}/${key}` : `/${key}`);
 		const url = this.getUrl(key);
 		const bodyHash = await this.sha256(body);
 
@@ -155,7 +165,7 @@ export class S3Client implements RemoteClient {
 			headers['Content-Type'] = contentType;
 		}
 
-		const response = await fetch(url, {
+		const response = await cloudFetch(url, {
 			method,
 			headers,
 			body: body || undefined
@@ -163,7 +173,11 @@ export class S3Client implements RemoteClient {
 
 		if (!response.ok) {
 			const errorText = await response.text();
-			throw new Error(`S3 error: ${response.status} ${errorText}`);
+			// S3 answers 403 for a bad signature or missing credentials.
+			const error = response.status === 403
+				? 'cloudErrorAuth'
+				: `S3 error: ${response.status} ${errorText}`;
+			throw new Error(error);
 		}
 		return response;
 	}
@@ -181,7 +195,7 @@ export class S3Client implements RemoteClient {
 		const amzDate = date.toISOString().replace(/[:\-]|\.\d{3}/g, '');
 		const dateStamp = amzDate.slice(0, 8);
 
-		const urlPath = this.pathStyle ? `/${this.bucket}/${key}` : `/${key}`;
+		const urlPath = encodePath(this.pathStyle ? `/${this.bucket}/${key}` : `/${key}`);
 		const url = this.getUrl(key);
 		const bodyHash = await this.sha256('');
 
@@ -195,7 +209,7 @@ export class S3Client implements RemoteClient {
 		);
 
 		try {
-			const response = await fetch(url, {
+			const response = await cloudFetch(url, {
 				method: 'GET',
 				headers: {
 					'Host': host,
@@ -246,7 +260,7 @@ export class S3Client implements RemoteClient {
 			bodyHash
 		);
 
-		const response = await fetch(`${url}?max-keys=0`, {
+		const response = await cloudFetch(`${url}?max-keys=0`, {
 			method: 'GET',
 			headers: {
 				'Host': host,

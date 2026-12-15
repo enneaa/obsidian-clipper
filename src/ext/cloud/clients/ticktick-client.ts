@@ -13,6 +13,7 @@ import {
 	TickTickRegion,
 	UploadMode,
 } from '../types';
+import { cloudFetch } from './fetch';
 
 export const TICKTICK_API_BASE: Record<TickTickRegion, string> = {
 	global: 'https://api.ticktick.com/open/v1',
@@ -56,7 +57,7 @@ export class TickTickClient implements RemoteClient {
 	}
 
 	private async request<T>(path: string, init?: RequestInit): Promise<T> {
-		const response = await fetch(`${this.baseUrl}${path}`, {
+		const response = await cloudFetch(`${this.baseUrl}${path}`, {
 			...init,
 			headers: {
 				'Authorization': `Bearer ${this.token}`,

@@ -4,6 +4,7 @@
  */
 
 import { RemoteClient, UploadMode, WebdavConfig } from '../types';
+import { cloudFetch } from './fetch';
 
 interface WebdavClientOptions {
 	url: string;
@@ -27,21 +28,63 @@ export class WebdavClient implements RemoteClient {
 		return `Basic ${credentials}`;
 	}
 
-	private async request(method: string, path: string, body?: string, headers?: Record<string, string>): Promise<void> {
-		const url = `${this.baseUrl}/${path.replace(/^\//, '')}`;
-		const allHeaders = {
-			'Authorization': this.getAuthHeader(),
-			...headers
-		};
+	/**
+	 * Map an HTTP failure to a translation key where we can say something more
+	 * useful than the raw status.
+	 */
+	private static toError(status: number, statusText: string): Error {
+		if (status === 401 || status === 403) return new Error('cloudErrorAuth');
+		if (status === 404 || status === 409) return new Error('cloudErrorPath');
+		return new Error(`WebDAV error: ${status} ${statusText}`);
+	}
 
-		const response = await fetch(url, {
-			method,
-			headers: allHeaders,
-			body
+	/**
+	 * Create the collections leading up to `path` so a fresh target works
+	 * without preparing folders by hand. Servers that reject MKCOL (405) are
+	 * left alone and the retry reports the real result.
+	 */
+	private async ensureCollections(path: string): Promise<void> {
+		const segments = path.split('/').filter(Boolean);
+		segments.pop();
+
+		let current = '';
+		for (const segment of segments) {
+			current = current ? `${current}/${segment}` : segment;
+			const response = await cloudFetch(`${this.baseUrl}/${current}`, {
+				method: 'MKCOL',
+				headers: { 'Authorization': this.getAuthHeader() }
+			});
+
+			if (response.status === 401 || response.status === 403) {
+				throw WebdavClient.toError(response.status, response.statusText);
+			}
+			// 201 created, 405 already exists / MKCOL unsupported.
+		}
+	}
+
+	/**
+	 * PUT with one retry: a 404/409 usually means the parent collection does
+	 * not exist yet, so create it and try again.
+	 */
+	private async put(path: string, content: string): Promise<void> {
+		const send = () => cloudFetch(`${this.baseUrl}/${path}`, {
+			method: 'PUT',
+			headers: {
+				'Authorization': this.getAuthHeader(),
+				'Content-Type': 'text/markdown'
+			},
+			body: content
 		});
 
+		let response = await send();
+
+		if (response.status === 404 || response.status === 409) {
+			await this.ensureCollections(path);
+			response = await send();
+		}
+
 		if (!response.ok) {
-			throw new Error(`WebDAV error: ${response.status} ${response.statusText}`);
+			throw WebdavClient.toError(response.status, response.statusText);
 		}
 	}
 
@@ -49,14 +92,14 @@ export class WebdavClient implements RemoteClient {
 		const fullPath = path.replace(/^\//, '');
 
 		if (mode === 'create') {
-			await this.request('PUT', fullPath, content, { 'Content-Type': 'text/markdown' });
+			await this.put(fullPath, content);
 			return;
 		}
 
 		// For append/prepend/overwrite, we need to get existing content
 		try {
 			const existingUrl = `${this.baseUrl}/${fullPath}`;
-			const response = await fetch(existingUrl, {
+			const response = await cloudFetch(existingUrl, {
 				method: 'GET',
 				headers: { 'Authorization': this.getAuthHeader() }
 			});
@@ -71,22 +114,22 @@ export class WebdavClient implements RemoteClient {
 					finalContent = content + '\n' + existingContent;
 				}
 
-				await this.request('PUT', fullPath, finalContent, { 'Content-Type': 'text/markdown' });
+				await this.put(fullPath, finalContent);
 			} else if (response.status === 404) {
 				// File doesn't exist, create new
-				await this.request('PUT', fullPath, content, { 'Content-Type': 'text/markdown' });
+				await this.put(fullPath, content);
 			} else {
 				throw new Error(`WebDAV GET error: ${response.status}`);
 			}
 		} catch (error) {
 			// If we can't get existing content, just create new file
-			await this.request('PUT', fullPath, content, { 'Content-Type': 'text/markdown' });
+			await this.put(fullPath, content);
 		}
 	}
 
 	async ping(): Promise<void> {
 		// Test by doing PROPFIND on root
-		const response = await fetch(this.baseUrl, {
+		const response = await cloudFetch(this.baseUrl, {
 			method: 'PROPFIND',
 			headers: {
 				'Authorization': this.getAuthHeader(),

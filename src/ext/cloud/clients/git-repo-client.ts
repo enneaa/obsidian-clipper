@@ -4,6 +4,7 @@
  */
 
 import { RemoteClient, UploadMode, GitRepoConfig } from '../types';
+import { cloudFetch } from './fetch';
 
 /** API failure that keeps the HTTP status so callers can tell 404 from 5xx. */
 class GitApiError extends Error {
@@ -63,7 +64,7 @@ export class GitRepoClient implements RemoteClient {
 			// Gitee uses query param for token
 			const tokenParam = `access_token=${encodeURIComponent(this.token)}`;
 			const urlWithToken = url.includes('?') ? `${url}&${tokenParam}` : `${url}?${tokenParam}`;
-			const response = await fetch(urlWithToken, {
+			const response = await cloudFetch(urlWithToken, {
 				method,
 				headers,
 				body: body ? JSON.stringify(body) : undefined
@@ -75,7 +76,7 @@ export class GitRepoClient implements RemoteClient {
 			return response.json();
 		}
 
-		const response = await fetch(url, {
+		const response = await cloudFetch(url, {
 			method,
 			headers,
 			body: body ? JSON.stringify(body) : undefined
