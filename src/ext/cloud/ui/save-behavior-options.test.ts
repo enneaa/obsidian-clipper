@@ -29,14 +29,16 @@ function dropdown(): HTMLSelectElement {
 	return document.getElementById('save-behavior-dropdown') as HTMLSelectElement;
 }
 
-function cloudGroup(): HTMLOptGroupElement | null {
-	return document.getElementById('cloud-save-behavior-options') as HTMLOptGroupElement | null;
+function optionValues(): string[] {
+	return Array.from(dropdown().options).map(option => option.value);
 }
 
-function optionValues(): string[] {
-	const group = cloudGroup();
-	if (!group) return [];
-	return Array.from(group.querySelectorAll('option')).map(option => option.value);
+function cloudOptions(): HTMLOptionElement[] {
+	return Array.from(dropdown().querySelectorAll('option.cloud-save-behavior-option'));
+}
+
+function cloudLabels(): string[] {
+	return cloudOptions().map(option => option.textContent || '');
 }
 
 beforeEach(() => {
@@ -56,7 +58,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-it('adds one option per target, grouped and sorted like the settings list', async () => {
+it('appends one flat option per target, sorted like the settings list', async () => {
 	const { options } = await loadModules([
 		fakeAdapter('WebDAV', [{ id: 'wd-2', name: 'Beta' }, { id: 'wd-1', name: 'Alpha' }]),
 		fakeAdapter('S3', [{ id: 's3-1', name: 'Gamma' }]),
@@ -64,10 +66,16 @@ it('adds one option per target, grouped and sorted like the settings list', asyn
 
 	await options.refreshCloudSaveBehaviorOptions();
 
-	const group = cloudGroup();
-	expect(group).not.toBeNull();
-	expect(group?.label).toBe('Cloud storage');
-	expect(optionValues()).toEqual(['cloud:wd-1', 'cloud:wd-2', 'cloud:s3-1']);
+	expect(dropdown().querySelectorAll('optgroup').length).toBe(0);
+	expect(optionValues()).toEqual([
+		'addToObsidian',
+		'copyToClipboard',
+		'saveFile',
+		'cloud:wd-1',
+		'cloud:wd-2',
+		'cloud:s3-1',
+	]);
+	expect(cloudLabels()).toEqual(['Alpha', 'Beta', 'Gamma']);
 });
 
 it('appends the type when two targets share a name', async () => {
@@ -78,9 +86,7 @@ it('appends the type when two targets share a name', async () => {
 
 	await options.refreshCloudSaveBehaviorOptions();
 
-	const labels = Array.from(cloudGroup()?.querySelectorAll('option') || [])
-		.map(option => option.textContent);
-	expect(labels).toEqual(['Notes (WebDAV)', 'Notes (S3)']);
+	expect(cloudLabels()).toEqual(['Notes (WebDAV)', 'Notes (S3)']);
 });
 
 it('adds nothing when no target is configured', async () => {
@@ -91,30 +97,36 @@ it('adds nothing when no target is configured', async () => {
 
 	await options.refreshCloudSaveBehaviorOptions();
 
-	expect(cloudGroup()).toBeNull();
+	expect(cloudOptions()).toHaveLength(0);
+	expect(optionValues()).toEqual(['addToObsidian', 'copyToClipboard', 'saveFile']);
 });
 
-it('reflects added, renamed and deleted targets on refresh', async () => {
+it('reflects added, renamed and deleted targets on refresh without duplicates', async () => {
 	const targets: FakeTarget[] = [{ id: 'wd-1', name: 'Alpha' }];
 	const { options } = await loadModules([fakeAdapter('WebDAV', targets)]);
 
 	await options.refreshCloudSaveBehaviorOptions();
-	expect(optionValues()).toEqual(['cloud:wd-1']);
+	expect(cloudLabels()).toEqual(['Alpha']);
 
 	targets[0].name = 'Alpha renamed';
 	targets.push({ id: 'wd-2', name: 'Beta' });
 	await options.refreshCloudSaveBehaviorOptions();
 
-	expect(document.querySelectorAll('#cloud-save-behavior-options').length).toBe(1);
-	expect(optionValues()).toEqual(['cloud:wd-1', 'cloud:wd-2']);
-	const labels = Array.from(cloudGroup()?.querySelectorAll('option') || [])
-		.map(option => option.textContent);
-	expect(labels).toEqual(['Alpha renamed', 'Beta']);
+	expect(cloudOptions()).toHaveLength(2);
+	expect(cloudLabels()).toEqual(['Alpha renamed', 'Beta']);
+	expect(optionValues()).toEqual([
+		'addToObsidian',
+		'copyToClipboard',
+		'saveFile',
+		'cloud:wd-1',
+		'cloud:wd-2',
+	]);
 
 	targets.splice(0, 1);
 	await options.refreshCloudSaveBehaviorOptions();
 
-	expect(optionValues()).toEqual(['cloud:wd-2']);
+	expect(cloudOptions()).toHaveLength(1);
+	expect(cloudLabels()).toEqual(['Beta']);
 });
 
 it('selects the stored cloud target', async () => {

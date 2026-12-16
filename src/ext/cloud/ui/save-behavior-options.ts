@@ -1,6 +1,6 @@
 /**
  * Injects one option per configured cloud target into the settings
- * "Save behavior" dropdown, grouped under a "Cloud storage" optgroup.
+ * "Save behavior" dropdown, appended after the built-in behaviors.
  *
  * The target list is rebuilt whenever targets are added, renamed or deleted
  * (see `renderCloudTargetList()`), and a stored `cloud:<id>` value that no
@@ -8,11 +8,10 @@
  */
 
 import { generalSettings, saveSettings } from '../../../utils/storage-utils';
-import { t } from '../cloud-i18n';
 import { CloudTargetListEntry, listCloudTargets, sortCloudTargetsByName } from '../target-list';
 import { getCloudTargetId, isCloudSaveBehavior } from '../save-behavior';
 
-const CLOUD_OPTGROUP_ID = 'cloud-save-behavior-options';
+const CLOUD_OPTION_CLASS = 'cloud-save-behavior-option';
 export const SAVE_BEHAVIOR_DROPDOWN_ID = 'save-behavior-dropdown';
 
 export async function refreshCloudSaveBehaviorOptions(): Promise<void> {
@@ -26,22 +25,15 @@ export async function refreshCloudSaveBehaviorOptions(): Promise<void> {
 		console.warn('Cloud: failed to list targets for the save behavior dropdown', error);
 	}
 
-	// Drop the previous cloud group before rebuilding it.
-	document.getElementById(CLOUD_OPTGROUP_ID)?.remove();
+	// Drop the previous cloud options before rebuilding them.
+	dropdown.querySelectorAll(`option.${CLOUD_OPTION_CLASS}`).forEach(option => option.remove());
 
-	if (targets.length > 0) {
-		const group = document.createElement('optgroup');
-		group.id = CLOUD_OPTGROUP_ID;
-		group.label = t('cloudStorageGroup');
-
-		for (const target of targets) {
-			const option = document.createElement('option');
-			option.value = `cloud:${target.id}`;
-			option.textContent = target.label;
-			group.appendChild(option);
-		}
-
-		dropdown.appendChild(group);
+	for (const target of targets) {
+		const option = document.createElement('option');
+		option.className = CLOUD_OPTION_CLASS;
+		option.value = `cloud:${target.id}`;
+		option.textContent = target.label;
+		dropdown.appendChild(option);
 	}
 
 	const current = generalSettings.saveBehavior;
