@@ -406,7 +406,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 				setupEventListeners(currentTabId);
 				await initializeUI();
 
-				determineMainAction();
+				await determineMainAction();
 
 				const showMoreActionsButton = document.getElementById('show-variables');
 				if (showMoreActionsButton) {
@@ -1301,7 +1301,7 @@ async function handleSaveToDownloads() {
 	}
 }
 
-function determineMainAction() {
+async function determineMainAction(): Promise<void> {
 	const mainButton = document.getElementById('clip-btn');
 	const moreDropdown = document.getElementById('more-dropdown');
 	const secondaryActions = moreDropdown?.querySelector('.secondary-actions');
@@ -1310,28 +1310,68 @@ function determineMainAction() {
 	// Clear existing secondary actions
 	secondaryActions.textContent = '';
 
+	// Plugins can claim custom save behaviors (e.g. `cloud:<targetId>`).
+	const pluginAction = await resolvePluginMainAction(loadedSettings.saveBehavior);
+	if (pluginAction) {
+		setMainButtonLabel(mainButton, pluginAction.label, true);
+		mainButton.onclick = () => {
+			void pluginAction.run();
+		};
+		addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
+		addSecondaryAction(secondaryActions, 'saveFile', handleSaveToDownloads);
+		return;
+	}
+
 	// Set up actions based on saved behavior
 	switch (loadedSettings.saveBehavior) {
 		case 'copyToClipboard':
-			mainButton.textContent = getMessage('copyToClipboard');
+			setMainButtonLabel(mainButton, getMessage('copyToClipboard'), false);
 			mainButton.onclick = () => copyContent();
 			// Add direct actions to secondary
 			addSecondaryAction(secondaryActions, 'addToObsidian', () => handleClipObsidian());
 			addSecondaryAction(secondaryActions, 'saveFile', handleSaveToDownloads);
 			break;
 		case 'saveFile':
-			mainButton.textContent = getMessage('saveFile');
+			setMainButtonLabel(mainButton, getMessage('saveFile'), false);
 			mainButton.onclick = () => handleSaveToDownloads();
 			// Add direct actions to secondary
 			addSecondaryAction(secondaryActions, 'addToObsidian', () => handleClipObsidian());
 			addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
 			break;
 		default: // 'addToObsidian'
-			mainButton.textContent = getMessage('addToObsidian');
+			setMainButtonLabel(mainButton, getMessage('addToObsidian'), false);
 			mainButton.onclick = () => handleClipObsidian();
 			// Add direct actions to secondary
 			addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
 			addSecondaryAction(secondaryActions, 'saveFile', handleSaveToDownloads);
+	}
+}
+
+async function resolvePluginMainAction(saveBehavior: string) {
+	for (const plugin of getPopupPlugins()) {
+		if (!plugin.getMainAction) continue;
+		try {
+			const action = await plugin.getMainAction(saveBehavior);
+			if (action) return action;
+		} catch (error) {
+			console.error(`Plugin ${plugin.id} failed to resolve the main action:`, error);
+		}
+	}
+	return null;
+}
+
+/**
+ * Set the main button text. Long plugin-provided labels (e.g. a cloud target
+ * name) are truncated with an ellipsis; the full text stays in the tooltip.
+ */
+function setMainButtonLabel(mainButton: HTMLElement, label: string, truncate: boolean): void {
+	mainButton.textContent = label;
+	if (truncate) {
+		mainButton.setAttribute('title', label);
+		mainButton.classList.add('mod-truncate');
+	} else {
+		mainButton.removeAttribute('title');
+		mainButton.classList.remove('mod-truncate');
 	}
 }
 

@@ -191,6 +191,14 @@
 	#clip-btn {
 		flex: 1;
 		cursor: default;
+
+		// Plugin-provided labels (e.g. "Save to <cloud target>") can be long;
+		// truncate them instead of widening the popup.
+		&.mod-truncate {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 	}
 	#clip-btn:focus ~ .menu-btn #more-btn {
 		box-shadow: none;

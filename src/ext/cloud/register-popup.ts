@@ -20,15 +20,16 @@ import { Cloud } from 'lucide';
 import { icons, initializeIcons } from '../../icons/icons';
 import { generateFrontmatter } from '../../utils/obsidian-note-creator';
 import { incrementStat } from '../../utils/storage-utils';
-import { injectStyles } from '../../core/plugin-system';
+import { injectStyles, PopupMainAction } from '../../core/plugin-system';
 import { ALL_TARGETS, executeRemoteUpload } from './upload';
+import { CloudTargetListEntry, listCloudTargets } from './target-list';
 import { CLOUD_POPUP_STYLES } from './cloud-popup-styles';
 import { t } from './cloud-i18n';
-
-interface CloudMenuItemTarget {
-	id: string;
-	label: string;
-}
+import {
+	ensureCloudSaveBehaviorTarget,
+	formatCloudSaveTargetLabel,
+	getCloudTargetId
+} from './save-behavior';
 
 const CLOUD_ACTION_ID = 'saveToCloudTarget';
 const CLOUD_MENU_ITEM_CLASS = 'cloud-secondary-action';
@@ -98,32 +99,27 @@ function translateCloudError(error: string | undefined): string {
 }
 
 /**
- * List every configured cloud target in the same order as the settings list
- * (adapter order, then stored order). When two targets share a name, append
- * the type so the menu entries stay distinguishable.
+ * Resolve the main clip-button action when the save behavior points at a
+ * specific cloud target. Returns null when the value is not a cloud target or
+ * the target no longer exists, letting the popup fall back to its default.
  */
-export async function listCloudMenuTargets(): Promise<CloudMenuItemTarget[]> {
-	const entries: { id: string; name: string; typeLabel: string }[] = [];
+export async function resolveCloudMainAction(saveBehavior: string): Promise<PopupMainAction | null> {
+	const targetId = getCloudTargetId(saveBehavior);
+	if (!targetId) return null;
 
 	for (const adapter of ALL_TARGETS) {
 		const targets = await adapter.list();
-		for (const target of targets) {
+		const target = targets.find(item => item.id === targetId);
+		if (target) {
 			const name = (target.name || '').trim() || adapter.typeLabel;
-			entries.push({ id: target.id, name, typeLabel: adapter.typeLabel });
+			return {
+				label: formatCloudSaveTargetLabel(name),
+				run: () => handleSaveToCloud(targetId)
+			};
 		}
 	}
 
-	const nameCounts = new Map<string, number>();
-	for (const entry of entries) {
-		nameCounts.set(entry.name, (nameCounts.get(entry.name) || 0) + 1);
-	}
-
-	return entries.map(entry => ({
-		id: entry.id,
-		label: (nameCounts.get(entry.name) || 0) > 1
-			? `${entry.name} (${entry.typeLabel})`
-			: entry.name
-	}));
+	return null;
 }
 
 /**
@@ -197,7 +193,7 @@ export async function handleSaveToCloud(targetId: string): Promise<void> {
  * `addSecondaryAction()` in `src/core/popup.ts` so it visually matches the
  * other secondary actions.
  */
-function createCloudMenuItem(target: CloudMenuItemTarget): HTMLElement {
+function createCloudMenuItem(target: CloudTargetListEntry): HTMLElement {
 	const menuItem = document.createElement('div');
 	menuItem.className = `menu-item ${CLOUD_MENU_ITEM_CLASS}`;
 	menuItem.dataset.action = CLOUD_ACTION_ID;
@@ -243,9 +239,9 @@ export async function refreshCloudMenuItems(container?: HTMLElement | null): Pro
 
 	const token = ++refreshToken;
 
-	let targets: CloudMenuItemTarget[] = [];
+	let targets: CloudTargetListEntry[] = [];
 	try {
-		targets = await listCloudMenuTargets();
+		targets = await listCloudTargets();
 	} catch (error) {
 		console.warn('Cloud: failed to list targets for the save menu', error);
 	}
@@ -324,5 +320,14 @@ export async function initCloudPopupPlugin(): Promise<void> {
 
 	registerCloudIcon();
 	injectStyles(CLOUD_STYLES_ID, CLOUD_POPUP_STYLES);
+
+	// A stored `cloud:<id>` whose target was deleted falls back to the default
+	// behavior, and the value is written back.
+	try {
+		await ensureCloudSaveBehaviorTarget();
+	} catch (error) {
+		console.warn('Cloud: failed to validate the save behavior target', error);
+	}
+
 	watchForMenu();
 }

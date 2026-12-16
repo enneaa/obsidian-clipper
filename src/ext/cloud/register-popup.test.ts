@@ -181,3 +181,41 @@ it('allows saving to different targets at the same time', async () => {
 	await vi.advanceTimersByTimeAsync(0);
 	await Promise.all([first, second]);
 });
+
+it('resolves the main button action for the selected cloud target', async () => {
+	vi.useFakeTimers();
+	const { plugin, upload } = await loadPlugin([
+		fakeAdapter('WebDAV', [{ id: 'wd-1', name: 'Alpha' }, { id: 'wd-2', name: 'Beta' }]),
+	]);
+
+	const action = await plugin.resolveCloudMainAction('cloud:wd-2');
+	expect(action?.label).toBe('Save to Beta');
+
+	const running = action?.run();
+	await vi.advanceTimersByTimeAsync(0);
+	await running;
+
+	expect(upload).toHaveBeenCalledTimes(1);
+	expect(upload.mock.calls[0][0]).toMatchObject({ targetId: 'wd-2' });
+});
+
+it('does not resolve a main action for other behaviors or deleted targets', async () => {
+	const { plugin } = await loadPlugin([
+		fakeAdapter('WebDAV', [{ id: 'wd-1', name: 'Alpha' }]),
+	]);
+
+	expect(await plugin.resolveCloudMainAction('addToObsidian')).toBeNull();
+	expect(await plugin.resolveCloudMainAction('cloud:missing')).toBeNull();
+});
+
+it('does not add duplicate entries when refreshed repeatedly', async () => {
+	const { plugin } = await loadPlugin([
+		fakeAdapter('WebDAV', [{ id: 'wd-1', name: 'Alpha' }]),
+	]);
+
+	await plugin.refreshCloudMenuItems();
+	await plugin.refreshCloudMenuItems();
+
+	expect(menuLabels()).toEqual(['Alpha']);
+	expect(menuTargetIds()).toEqual(['wd-1']);
+});

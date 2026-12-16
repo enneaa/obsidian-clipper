@@ -33,6 +33,7 @@ import {
 } from './cloud-template';
 import { applyCloudTranslations } from './cloud-i18n';
 import { mountCloudSettings } from './ui/cloud-settings';
+import { refreshCloudSaveBehaviorOptions } from './ui/save-behavior-options';
 
 let initialized = false;
 
@@ -217,6 +218,14 @@ export async function initCloudSettingsPlugin(ctx?: SettingsPluginContext): Prom
 		mountCloudSettings();
 	} catch (error) {
 		console.error('Cloud settings: failed to mount cloud settings UI', error);
+	}
+
+	// Inject one option per configured cloud target into the save behavior
+	// dropdown. This also validates a stored `cloud:<id>` value.
+	try {
+		await refreshCloudSaveBehaviorOptions();
+	} catch (error) {
+		console.error('Cloud settings: failed to refresh save behavior options', error);
 	}
 
 	// 8. Watch the modal so dynamically-injected fields stay translated.

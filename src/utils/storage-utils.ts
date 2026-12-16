@@ -68,7 +68,9 @@ interface StorageData {
 		openBehavior?: boolean | 'popup' | 'embedded';
 		// `saveToCloud` is a legacy value: the standalone behavior was removed
 		// and is migrated to `addToObsidian` when settings are loaded.
-		saveBehavior?: 'addToObsidian' | 'copyToClipboard' | 'saveFile' | 'saveToCloud';
+		// `cloud:<targetId>` points at a configured cloud target; the cloud
+		// plugin validates that the target still exists.
+		saveBehavior?: 'addToObsidian' | 'copyToClipboard' | 'saveFile' | 'saveToCloud' | `cloud:${string}`;
 	};
 	vaults?: string[];
 	highlighter_settings?: {

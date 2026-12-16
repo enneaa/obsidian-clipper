@@ -8,6 +8,7 @@ import { initializeIcons } from '../../../icons/icons';
 import { ALL_TARGETS } from '../upload';
 import { CloudTarget, CloudTargetType } from '../types';
 import { openCloudEditorModal } from './cloud-modal';
+import { refreshCloudSaveBehaviorOptions } from './save-behavior-options';
 import { t } from '../cloud-i18n';
 
 /**
@@ -55,6 +56,10 @@ export async function renderCloudTargetList(): Promise<void> {
 	}
 
 	initializeIcons(listContainer);
+
+	// Keep the "Save behavior" dropdown in sync with added, renamed or
+	// deleted targets.
+	await refreshCloudSaveBehaviorOptions();
 }
 
 /**

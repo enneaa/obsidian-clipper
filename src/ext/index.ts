@@ -14,12 +14,17 @@ export function initExtensions(): void {
 	registered = true;
 
 	// Popup side: adds one "save to this target" entry per cloud target to
-	// the secondary actions menu.
+	// the secondary actions menu, and resolves the main button label/action
+	// when the save behavior points at a specific target.
 	registerPopupPlugin({
 		id: 'cloud',
 		init: async () => {
 			const { initCloudPopupPlugin } = await import('./cloud/register-popup');
 			await initCloudPopupPlugin();
+		},
+		getMainAction: async (saveBehavior) => {
+			const { resolveCloudMainAction } = await import('./cloud/register-popup');
+			return resolveCloudMainAction(saveBehavior);
 		}
 	});
 

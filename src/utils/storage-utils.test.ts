@@ -41,3 +41,20 @@ test('migrates the removed saveToCloud behavior to addToObsidian', async () => {
 	// The legacy value is rewritten so the settings page shows the new value.
 	expect((sync.general_settings as Record<string, unknown>).saveBehavior).toBe('addToObsidian');
 });
+
+test('keeps a cloud target save behavior as stored', async () => {
+	const sync: Store = {
+		vaults: ['My Vault'],
+		general_settings: {
+			saveBehavior: 'cloud:wd-1',
+		},
+	};
+	Object.assign(browser.storage.sync, storageArea(sync));
+	Object.assign(browser.storage.local, storageArea({}));
+
+	const settings = await loadSettings();
+
+	expect(settings.saveBehavior).toBe('cloud:wd-1');
+	// The value is not rewritten on load; the cloud plugin validates the target.
+	expect((sync.general_settings as Record<string, unknown>).saveBehavior).toBe('cloud:wd-1');
+});

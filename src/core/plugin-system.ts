@@ -15,11 +15,25 @@ export interface PopupPluginContext {
 	variables?: { [key: string]: any };
 }
 
+/** A main clip-button action supplied by a plugin. */
+export interface PopupMainAction {
+	/** Label shown on the main button. */
+	label: string;
+	/** Invoked when the main button is clicked. */
+	run: () => void | Promise<void>;
+}
+
 export interface PopupPlugin {
 	/** Unique plugin id. */
 	id: string;
 	/** Called once when the popup is initializing (after DOM ready). */
 	init?: (ctx: PopupPluginContext) => void | Promise<void>;
+	/**
+	 * Resolve the main clip-button action for a custom save behavior value
+	 * (e.g. `cloud:<targetId>`). Return null when the value is not handled,
+	 * so the core falls back to the default behavior.
+	 */
+	getMainAction?: (saveBehavior: string) => PopupMainAction | null | Promise<PopupMainAction | null>;
 }
 
 export interface SettingsPluginContext {
