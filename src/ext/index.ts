@@ -13,19 +13,13 @@ export function initExtensions(): void {
 	if (registered) return;
 	registered = true;
 
-	// Popup side: adds "Save to cloud" to the secondary actions menu.
+	// Popup side: adds one "save to this target" entry per cloud target to
+	// the secondary actions menu.
 	registerPopupPlugin({
 		id: 'cloud',
 		init: async () => {
 			const { initCloudPopupPlugin } = await import('./cloud/register-popup');
 			await initCloudPopupPlugin();
-		},
-		getSaveToCloudAction: async () => {
-			const { handleSaveToCloud, getCloudActionLabel } = await import('./cloud/register-popup');
-			return {
-				label: getCloudActionLabel(),
-				handler: handleSaveToCloud
-			};
 		}
 	});
 

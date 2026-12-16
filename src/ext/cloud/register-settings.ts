@@ -212,8 +212,7 @@ export async function initCloudSettingsPlugin(ctx?: SettingsPluginContext): Prom
 	applyCloudTranslations(document);
 
 	// 7. Bind event listeners via the existing mountCloudSettings() helper.
-	//    It queries #add-cloud-target-btn / #cloud-active-target / etc., all
-	//    of which now exist because we just injected them.
+	//    It queries #add-cloud-target-btn and mounts the target list.
 	try {
 		mountCloudSettings();
 	} catch (error) {

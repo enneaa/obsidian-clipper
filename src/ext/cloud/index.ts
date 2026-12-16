@@ -5,7 +5,7 @@
 
 export { CloudTarget, GitRepoConfig, WebdavConfig, S3Config, FastNoteConfig, TickTickConfig, TickTickRegion, TickTickProject, CreateTaskInput, UploadResult, UploadRequest, RemoteTarget, RemoteClient, UploadMode } from './types';
 
-export { executeRemoteUpload, getActiveCloudTarget, testCloudConnection, ALL_TARGETS } from './upload';
+export { executeRemoteUpload, testCloudConnection, ALL_TARGETS } from './upload';
 
 export { makeRemoteTarget, getSecret, setSecret, removeSecret, generateId, setActiveTargetId } from './adapters/base';
 

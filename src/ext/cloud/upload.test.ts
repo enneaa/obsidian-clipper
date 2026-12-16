@@ -41,7 +41,6 @@ afterEach(() => {
 describe('executeRemoteUpload dispatch', () => {
 	test('keeps file targets on the upload path', async () => {
 		stubBrowser({
-			active_webdav_id: 'wd-1',
 			webdavs: [{
 				type: 'webdav',
 				id: 'wd-1',
@@ -62,6 +61,7 @@ describe('executeRemoteUpload dispatch', () => {
 			title: 'Example',
 			content,
 			template: { behavior: 'create', path: '' },
+			targetId: 'wd-1',
 		});
 
 		expect(result.success).toBe(true);
@@ -73,9 +73,8 @@ describe('executeRemoteUpload dispatch', () => {
 		expect(init.body).toBe(content);
 	});
 
-	test('uses the explicit target id instead of the active target', async () => {
+	test('uses the requested target id', async () => {
 		stubBrowser({
-			active_webdav_id: 'wd-active',
 			webdavs: [{
 				type: 'webdav',
 				id: 'wd-active',
@@ -112,7 +111,6 @@ describe('executeRemoteUpload dispatch', () => {
 
 	test('reports a missing target when the explicit id no longer exists', async () => {
 		stubBrowser({
-			active_webdav_id: 'wd-1',
 			webdavs: [{
 				type: 'webdav',
 				id: 'wd-1',
@@ -141,7 +139,6 @@ describe('executeRemoteUpload dispatch', () => {
 
 	test('routes task targets to createTask without uploading a file', async () => {
 		stubBrowser({
-			active_ticktick_id: 'tt-1',
 			ticktick_targets: [{
 				type: 'ticktick',
 				id: 'tt-1',
@@ -166,6 +163,7 @@ describe('executeRemoteUpload dispatch', () => {
 			content,
 			// Task targets ignore append/prepend/overwrite and always create.
 			template: { behavior: 'overwrite', path: 'ignored' },
+			targetId: 'tt-1',
 		});
 
 		expect(result.success).toBe(true);
@@ -184,7 +182,6 @@ describe('executeRemoteUpload dispatch', () => {
 
 	test('surfaces TickTick errors without an upload fallback', async () => {
 		stubBrowser({
-			active_ticktick_id: 'tt-1',
 			ticktick_targets: [{
 				type: 'ticktick',
 				id: 'tt-1',
@@ -203,6 +200,7 @@ describe('executeRemoteUpload dispatch', () => {
 			title: 'Example',
 			content: 'Body',
 			template: { behavior: 'create', path: '' },
+			targetId: 'tt-1',
 		});
 
 		expect(result.success).toBe(false);
@@ -212,7 +210,6 @@ describe('executeRemoteUpload dispatch', () => {
 
 	test('maps a failed request to a connection error', async () => {
 		stubBrowser({
-			active_webdav_id: 'wd-1',
 			webdavs: [{
 				type: 'webdav',
 				id: 'wd-1',
@@ -230,6 +227,7 @@ describe('executeRemoteUpload dispatch', () => {
 			title: 'Example',
 			content: 'Body',
 			template: { behavior: 'create', path: '' },
+			targetId: 'wd-1',
 		});
 
 		expect(result.success).toBe(false);
@@ -238,7 +236,6 @@ describe('executeRemoteUpload dispatch', () => {
 
 	test('maps a rejected WebDAV login to an auth error', async () => {
 		stubBrowser({
-			active_webdav_id: 'wd-1',
 			webdavs: [{
 				type: 'webdav',
 				id: 'wd-1',
@@ -256,6 +253,7 @@ describe('executeRemoteUpload dispatch', () => {
 			title: 'Example',
 			content: 'Body',
 			template: { behavior: 'create', path: '' },
+			targetId: 'wd-1',
 		});
 
 		expect(result.success).toBe(false);

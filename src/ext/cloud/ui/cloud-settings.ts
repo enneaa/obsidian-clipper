@@ -7,7 +7,6 @@
 import { initializeIcons } from '../../../icons/icons';
 import { ALL_TARGETS } from '../upload';
 import { CloudTarget, CloudTargetType } from '../types';
-import { setActiveTargetId } from '../adapters/base';
 import { openCloudEditorModal } from './cloud-modal';
 import { t } from '../cloud-i18n';
 
@@ -16,33 +15,10 @@ import { t } from '../cloud-i18n';
  */
 export function mountCloudSettings(): void {
 	const addBtn = document.getElementById('add-cloud-target-btn');
-	const activeTargetSelect = document.getElementById('cloud-active-target') as HTMLSelectElement;
 
 	if (addBtn) {
 		addBtn.addEventListener('click', () => {
 			openCloudEditorModal();
-		});
-	}
-
-	if (activeTargetSelect) {
-		activeTargetSelect.addEventListener('change', async () => {
-			const value = activeTargetSelect.value;
-			if (!value) {
-				for (const adapter of ALL_TARGETS) {
-					await setActiveTargetId(adapter.activeIdKey, null);
-				}
-			} else {
-				const [type, id] = value.split(':');
-				const adapter = ALL_TARGETS.find(a => a.type === type);
-				if (adapter) {
-					await setActiveTargetId(adapter.activeIdKey, id);
-					for (const otherAdapter of ALL_TARGETS) {
-						if (otherAdapter.type !== type) {
-							await setActiveTargetId(otherAdapter.activeIdKey, null);
-						}
-					}
-				}
-			}
 		});
 	}
 
@@ -64,26 +40,6 @@ export async function renderCloudTargetList(): Promise<void> {
 		const list = await adapter.list();
 		for (const target of list) {
 			allTargets.push({ target, adapter });
-		}
-	}
-
-	const activeTargetSelect = document.getElementById('cloud-active-target') as HTMLSelectElement;
-	if (activeTargetSelect) {
-		activeTargetSelect.textContent = '';
-
-		for (const { target, adapter } of allTargets) {
-			const option = document.createElement('option');
-			option.value = `${adapter.type}:${target.id}`;
-			option.textContent = `${target.name} (${adapter.typeLabel})`;
-			activeTargetSelect.appendChild(option);
-		}
-
-		for (const adapter of ALL_TARGETS) {
-			const activeId = await adapter.getActiveId();
-			if (activeId) {
-				activeTargetSelect.value = `${adapter.type}:${activeId}`;
-				break;
-			}
 		}
 	}
 

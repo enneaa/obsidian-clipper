@@ -24,24 +24,7 @@ export const ALL_TARGETS: RemoteTarget[] = [
 ];
 
 /**
- * Get the active cloud target
- */
-export async function getActiveCloudTarget(): Promise<{ target: CloudTarget; adapter: RemoteTarget } | null> {
-	for (const adapter of ALL_TARGETS) {
-		const activeId = await adapter.getActiveId();
-		if (activeId) {
-			const list = await adapter.list();
-			const target = list.find(t => t.id === activeId);
-			if (target) {
-				return { target, adapter };
-			}
-		}
-	}
-	return null;
-}
-
-/**
- * Find a configured target by id, regardless of which one is active.
+ * Find a configured target by id.
  */
 export async function findCloudTargetById(targetId: string): Promise<{ target: CloudTarget; adapter: RemoteTarget } | null> {
 	for (const adapter of ALL_TARGETS) {
@@ -59,14 +42,12 @@ export async function findCloudTargetById(targetId: string): Promise<{ target: C
  */
 export async function executeRemoteUpload(request: UploadRequest): Promise<UploadResult> {
 	try {
-		const resolved = request.targetId
-			? await findCloudTargetById(request.targetId)
-			: await getActiveCloudTarget();
+		const resolved = await findCloudTargetById(request.targetId);
 
 		if (!resolved) {
 			return {
 				success: false,
-				error: request.targetId ? 'cloudTargetNotFound' : 'cloudNoActiveTarget'
+				error: 'cloudTargetNotFound'
 			};
 		}
 

@@ -4,13 +4,11 @@
  * The original `src/core/popup.ts` had a `handleSaveToCloud()` function and
  * added a "Save to cloud" entry to the secondary-actions menu. After the
  * cloud modularization, popup.ts no longer knows about cloud. This plugin
- * re-adds cloud entries to the secondary-actions menu:
+ * adds one entry per configured cloud target to the secondary-actions menu,
+ * in the same order as the settings list, so the user can save straight to a
+ * specific target.
  *
- * - one entry per configured cloud target, in the same order as the settings
- *   list, so the user can save straight to a specific target without
- *   switching the active target first;
- * - no entry at all when no target is configured, or when the main clip
- *   button already saves to cloud (it uses the active target);
+ * - no entry is added when no target is configured;
  * - the list is rebuilt every time the menu opens, so targets added or
  *   removed in settings are reflected without reopening the popup.
  *
@@ -21,7 +19,7 @@
 import { Cloud } from 'lucide';
 import { icons, initializeIcons } from '../../icons/icons';
 import { generateFrontmatter } from '../../utils/obsidian-note-creator';
-import { incrementStat, generalSettings } from '../../utils/storage-utils';
+import { incrementStat } from '../../utils/storage-utils';
 import { injectStyles } from '../../core/plugin-system';
 import { ALL_TARGETS, executeRemoteUpload } from './upload';
 import { CLOUD_POPUP_STYLES } from './cloud-popup-styles';
@@ -32,11 +30,9 @@ interface CloudMenuItemTarget {
 	label: string;
 }
 
-const CLOUD_ACTION_ID = 'saveToCloud';
+const CLOUD_ACTION_ID = 'saveToCloudTarget';
 const CLOUD_MENU_ITEM_CLASS = 'cloud-secondary-action';
 const CLOUD_STYLES_ID = 'cloud-popup-styles';
-/** In-flight key for the main clip button, which saves to the active target. */
-const ACTIVE_TARGET_KEY = '__active__';
 
 let initialized = false;
 let dropdownObserver: MutationObserver | null = null;
@@ -89,7 +85,7 @@ function getPropertiesFromDOM(): { id: string; name: string; value: string | boo
 
 /**
  * Translate an error string returned by `executeRemoteUpload`. The error can
- * be either a cloud i18n key (e.g. `cloudNoActiveTarget`) or a raw error
+ * be either a cloud i18n key (e.g. `cloudTargetNotFound`) or a raw error
  * message from a thrown exception. We try the cloud translation table first
  * and fall back to the raw string.
  */
@@ -99,10 +95,6 @@ function translateCloudError(error: string | undefined): string {
 	// t() returns the key unchanged when no translation is found, so if the
 	// "translated" value differs from the input, we got a real translation.
 	return translated === error ? error : translated;
-}
-
-export function getCloudActionLabel(): string {
-	return t(CLOUD_ACTION_ID);
 }
 
 /**
@@ -136,17 +128,15 @@ export async function listCloudMenuTargets(): Promise<CloudMenuItemTarget[]> {
 
 /**
  * Build and execute the cloud upload from the current popup DOM state.
- * Without a `targetId` the active target is used, matching the
- * "Save behavior = Save to cloud" main button.
+ * `targetId` selects the menu entry's target explicitly.
  */
-export async function handleSaveToCloud(targetId?: string): Promise<void> {
-	const inFlightKey = targetId || ACTIVE_TARGET_KEY;
-	if (saveInFlight.has(inFlightKey)) return;
+export async function handleSaveToCloud(targetId: string): Promise<void> {
+	if (saveInFlight.has(targetId)) return;
 
 	const noteContentField = document.getElementById('note-content-field') as HTMLTextAreaElement | null;
 	if (!noteContentField) return;
 
-	saveInFlight.add(inFlightKey);
+	saveInFlight.add(targetId);
 	const noteNameField = document.getElementById('note-name-field') as HTMLTextAreaElement | null;
 	const pathField = document.getElementById('path-name-field') as HTMLInputElement | null;
 
@@ -167,7 +157,7 @@ export async function handleSaveToCloud(targetId?: string): Promise<void> {
 			},
 			title,
 			content,
-			...(targetId ? { targetId } : {})
+			targetId
 		});
 
 		if (result.success) {
@@ -198,7 +188,7 @@ export async function handleSaveToCloud(targetId?: string): Promise<void> {
 		console.error('Cloud save error:', error);
 		alert(t('cloudSaveFailed'));
 	} finally {
-		saveInFlight.delete(inFlightKey);
+		saveInFlight.delete(targetId);
 	}
 }
 
@@ -253,13 +243,6 @@ export async function refreshCloudMenuItems(container?: HTMLElement | null): Pro
 
 	const token = ++refreshToken;
 
-	// The main clip button already saves to cloud (using the active target),
-	// so the menu must not repeat cloud entries.
-	if (generalSettings.saveBehavior === 'saveToCloud') {
-		removeCloudMenuItems(target);
-		return;
-	}
-
 	let targets: CloudMenuItemTarget[] = [];
 	try {
 		targets = await listCloudMenuTargets();
@@ -307,7 +290,6 @@ function attachMenuObservers(dropdown: HTMLElement, container: HTMLElement): voi
 	containerObserver = new MutationObserver(() => {
 		if (!dropdown.classList.contains('show')) return;
 		if (container.querySelector(`.${CLOUD_MENU_ITEM_CLASS}`)) return;
-		if (generalSettings.saveBehavior === 'saveToCloud') return;
 		void refreshCloudMenuItems(container);
 	});
 	containerObserver.observe(container, { childList: true });

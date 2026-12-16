@@ -23,10 +23,8 @@ async function loadPlugin(adapters: FakeAdapter[], upload = vi.fn().mockResolved
 		ALL_TARGETS: adapters,
 		executeRemoteUpload: upload,
 	}));
-	const { generalSettings } = await import('../../utils/storage-utils');
-	generalSettings.saveBehavior = 'addToObsidian';
 	const plugin = await import('./register-popup');
-	return { plugin, upload, generalSettings };
+	return { plugin, upload };
 }
 
 function openMenu(): HTMLElement {
@@ -101,17 +99,6 @@ it('adds nothing when no target is configured', async () => {
 	expect(document.querySelectorAll('.cloud-secondary-action').length).toBe(0);
 });
 
-it('adds nothing when cloud is the main clip action', async () => {
-	const { plugin, generalSettings } = await loadPlugin([
-		fakeAdapter('WebDAV', [{ id: 'wd-1', name: 'Alpha' }]),
-	]);
-	generalSettings.saveBehavior = 'saveToCloud';
-
-	await plugin.refreshCloudMenuItems();
-
-	expect(document.querySelectorAll('.cloud-secondary-action').length).toBe(0);
-});
-
 it('rebuilds the list each time the menu opens', async () => {
 	const targets = [{ id: 'wd-1', name: 'Alpha' }];
 	const { plugin } = await loadPlugin([fakeAdapter('WebDAV', targets)]);
@@ -132,7 +119,7 @@ it('rebuilds the list each time the menu opens', async () => {
 	});
 });
 
-it('saves to the clicked target instead of the active one', async () => {
+it('saves to the clicked target', async () => {
 	vi.useFakeTimers();
 	const { plugin, upload } = await loadPlugin([
 		fakeAdapter('WebDAV', [{ id: 'wd-1', name: 'Alpha' }, { id: 'wd-2', name: 'Beta' }]),

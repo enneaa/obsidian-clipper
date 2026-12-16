@@ -18,22 +18,6 @@ export const cloudSettingsSectionTemplate = `
 	</div>
 	<form id="cloud-settings-form">
 		<div class="setting-group">
-			<div class="setting-items">
-				<div class="setting-item mod-horizontal">
-					<div class="setting-item-info">
-						<label for="cloud-active-target" data-i18n="cloudActiveTarget">Active cloud target</label>
-						<div class="setting-item-description" data-i18n="cloudActiveTargetDescription">
-							Select the cloud storage target to use for saving notes.
-						</div>
-					</div>
-					<div class="setting-item-control">
-						<select id="cloud-active-target" class="dropdown">
-						</select>
-					</div>
-				</div>
-			</div>
-		</div>
-		<div class="setting-group">
 			<div class="setting-item setting-item-heading">
 				<h3 data-i18n="cloudTargets">Cloud Targets</h3>
 			</div>

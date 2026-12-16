@@ -96,7 +96,7 @@ export interface Settings {
 	};
 	history: HistoryEntry[];
 	ratings: Rating[];
-	saveBehavior: 'addToObsidian' | 'saveFile' | 'copyToClipboard' | 'saveToCloud';
+	saveBehavior: 'addToObsidian' | 'saveFile' | 'copyToClipboard';
 }
 
 export interface ModelConfig {

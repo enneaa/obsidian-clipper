@@ -66,6 +66,8 @@ interface StorageData {
 		legacyMode?: boolean;
 		silentOpen?: boolean;
 		openBehavior?: boolean | 'popup' | 'embedded';
+		// `saveToCloud` is a legacy value: the standalone behavior was removed
+		// and is migrated to `addToObsidian` when settings are loaded.
 		saveBehavior?: 'addToObsidian' | 'copyToClipboard' | 'saveFile' | 'saveToCloud';
 	};
 	vaults?: string[];
@@ -165,6 +167,23 @@ export async function loadSettings(): Promise<Settings> {
 		ratings: [],
 	};
 
+	// "Save to cloud" was removed as a standalone save behavior. Users who
+	// still have it stored fall back to the default behavior; rewrite the
+	// stored value so the settings page and future loads stay consistent.
+	const storedSaveBehavior = data.general_settings?.saveBehavior;
+	const saveBehavior: Settings['saveBehavior'] = storedSaveBehavior === 'saveToCloud'
+		? defaultSettings.saveBehavior
+		: (storedSaveBehavior ?? defaultSettings.saveBehavior);
+
+	if (storedSaveBehavior === 'saveToCloud') {
+		await browser.storage.sync.set({
+			general_settings: {
+				...(data.general_settings || {}),
+				saveBehavior: defaultSettings.saveBehavior
+			}
+		});
+	}
+
 	// Update migration version if needed
 	if (!data.migrationVersion || data.migrationVersion < CURRENT_MIGRATION_VERSION) {
 		await browser.storage.sync.set({ migrationVersion: CURRENT_MIGRATION_VERSION });
@@ -220,7 +239,7 @@ export async function loadSettings(): Promise<Settings> {
 		stats: { ...defaultSettings.stats, ...data.stats },
 		history: data.history || defaultSettings.history,
 		ratings: data.ratings || defaultSettings.ratings,
-		saveBehavior: data.general_settings?.saveBehavior ?? defaultSettings.saveBehavior
+		saveBehavior
 	};
 
 	generalSettings = loadedSettings;

@@ -20,8 +20,6 @@ export interface PopupPlugin {
 	id: string;
 	/** Called once when the popup is initializing (after DOM ready). */
 	init?: (ctx: PopupPluginContext) => void | Promise<void>;
-	/** Return the main action handler for the saveToCloud behavior. */
-	getSaveToCloudAction?: () => Promise<{ label: string; handler: () => void | Promise<void> } | null>;
 }
 
 export interface SettingsPluginContext {

@@ -53,9 +53,9 @@ describe('cloud translations', () => {
 
 	test('falls back to English for other locales', () => {
 		document.documentElement.lang = 'fr';
-		expect(t('saveToCloud')).toBe(cloudTranslations.en.saveToCloud);
+		expect(t('cloudTargetNotFound')).toBe(cloudTranslations.en.cloudTargetNotFound);
 
 		document.documentElement.lang = 'zh_CN';
-		expect(t('saveToCloud')).toBe(cloudTranslations.zh_CN.saveToCloud);
+		expect(t('cloudTargetNotFound')).toBe(cloudTranslations.zh_CN.cloudTargetNotFound);
 	});
 });
