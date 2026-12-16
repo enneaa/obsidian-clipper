@@ -41,20 +41,36 @@ export async function getActiveCloudTarget(): Promise<{ target: CloudTarget; ada
 }
 
 /**
+ * Find a configured target by id, regardless of which one is active.
+ */
+export async function findCloudTargetById(targetId: string): Promise<{ target: CloudTarget; adapter: RemoteTarget } | null> {
+	for (const adapter of ALL_TARGETS) {
+		const list = await adapter.list();
+		const target = list.find(t => t.id === targetId);
+		if (target) {
+			return { target, adapter };
+		}
+	}
+	return null;
+}
+
+/**
  * Execute upload to cloud storage
  */
 export async function executeRemoteUpload(request: UploadRequest): Promise<UploadResult> {
 	try {
-		const activeTarget = await getActiveCloudTarget();
+		const resolved = request.targetId
+			? await findCloudTargetById(request.targetId)
+			: await getActiveCloudTarget();
 
-		if (!activeTarget) {
+		if (!resolved) {
 			return {
 				success: false,
-				error: 'cloudNoActiveTarget'
+				error: request.targetId ? 'cloudTargetNotFound' : 'cloudNoActiveTarget'
 			};
 		}
 
-		const { target, adapter } = activeTarget;
+		const { target, adapter } = resolved;
 
 		// Get secret
 		const secret = await getSecret(adapter.secretPrefix, target.id);

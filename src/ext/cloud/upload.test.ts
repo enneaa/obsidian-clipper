@@ -73,6 +73,72 @@ describe('executeRemoteUpload dispatch', () => {
 		expect(init.body).toBe(content);
 	});
 
+	test('uses the explicit target id instead of the active target', async () => {
+		stubBrowser({
+			active_webdav_id: 'wd-active',
+			webdavs: [{
+				type: 'webdav',
+				id: 'wd-active',
+				name: 'Active',
+				url: 'https://active.example.com',
+				username: 'user',
+			}, {
+				type: 'webdav',
+				id: 'wd-other',
+				name: 'Other',
+				url: 'https://other.example.com',
+				username: 'user',
+			}],
+		}, {
+			"webdav_wd-active": 'active-password',
+			"webdav_wd-other": 'other-password',
+		});
+
+		const fetchMock = vi.fn().mockResolvedValue(response(200));
+		vi.stubGlobal('fetch', fetchMock);
+
+		const result = await executeRemoteUpload({
+			title: 'Example',
+			content: 'Body',
+			template: { behavior: 'create', path: '' },
+			targetId: 'wd-other',
+		});
+
+		expect(result.success).toBe(true);
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toContain('https://other.example.com/');
+		expect(init.headers.Authorization).toBe(`Basic ${btoa('user:other-password')}`);
+	});
+
+	test('reports a missing target when the explicit id no longer exists', async () => {
+		stubBrowser({
+			active_webdav_id: 'wd-1',
+			webdavs: [{
+				type: 'webdav',
+				id: 'wd-1',
+				name: 'WebDAV',
+				url: 'https://dav.example.com',
+				username: 'user',
+			}],
+		}, {
+			"webdav_wd-1": 'password',
+		});
+
+		const fetchMock = vi.fn().mockResolvedValue(response(200));
+		vi.stubGlobal('fetch', fetchMock);
+
+		const result = await executeRemoteUpload({
+			title: 'Example',
+			content: 'Body',
+			template: { behavior: 'create', path: '' },
+			targetId: 'deleted-target',
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.error).toBe('cloudTargetNotFound');
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	test('routes task targets to createTask without uploading a file', async () => {
 		stubBrowser({
 			active_ticktick_id: 'tt-1',

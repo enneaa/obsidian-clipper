@@ -137,6 +137,9 @@ export interface UploadRequest {
 	};
 	title: string;
 	content: string;
+	// Saves to this target instead of the active one. Used by the per-target
+	// entries in the popup's save menu.
+	targetId?: string;
 }
 
 // Upload result interface
