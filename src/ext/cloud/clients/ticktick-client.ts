@@ -79,7 +79,8 @@ export class TickTickClient implements RemoteClient {
 	}
 
 	async listProjects(): Promise<TickTickProject[]> {
-		const projects = await this.request<TickTickProject[]>('/project?offset=0&limit=200');
+		// The Open API documents GET /project without query parameters.
+		const projects = await this.request<TickTickProject[]>('/project');
 		return Array.isArray(projects) ? projects : [];
 	}
 

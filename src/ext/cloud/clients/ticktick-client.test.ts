@@ -36,7 +36,7 @@ describe('TickTickClient', () => {
 		expect(projects).toEqual([{ id: 'project-1', name: 'Inbox', closed: false }]);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const [url, init] = fetchMock.mock.calls[0];
-		expect(url).toBe('https://api.ticktick.com/open/v1/project?offset=0&limit=200');
+		expect(url).toBe('https://api.ticktick.com/open/v1/project');
 		expect(init.headers.Authorization).toBe('Bearer test-token');
 	});
 
@@ -46,7 +46,7 @@ describe('TickTickClient', () => {
 
 		await createClient({ region: 'china' }).listProjects();
 
-		expect(fetchMock.mock.calls[0][0]).toBe('https://api.dida365.com/open/v1/project?offset=0&limit=200');
+		expect(fetchMock.mock.calls[0][0]).toBe('https://api.dida365.com/open/v1/project');
 	});
 
 	test('creates a task with the configured project, tags and priority', async () => {
@@ -130,7 +130,7 @@ describe('TickTickClient', () => {
 
 		await createClient().ping();
 
-		expect(fetchMock.mock.calls[0][0]).toContain('/project?offset=0&limit=200');
+		expect(fetchMock.mock.calls[0][0]).toContain('/project');
 		expect(fetchMock.mock.calls[0][1].method).toBeUndefined();
 	});
 });

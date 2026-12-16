@@ -10,6 +10,7 @@ import { ALL_TARGETS, testCloudConnection } from '../upload';
 import { generateId, setSecretIfProvided, getSecret } from '../adapters/base';
 import { TickTickClient } from '../clients/ticktick-client';
 import { renderCloudTargetList } from './cloud-settings';
+import { buildProjectOptions } from './ticktick-project';
 import { t } from '../cloud-i18n';
 
 let editingTarget: CloudTarget | null = null;
@@ -381,25 +382,28 @@ function renderTypeFields(type: CloudTargetType, existingConfig?: CloudTarget): 
 				</div>
 				<div class="setting-item">
 					<div class="setting-item-info">
-						<label for="cloud-ticktick-project-id" data-i18n="cloudTickTickLabelProject">Default project</label>
-						<div class="setting-item-description" data-i18n="cloudTickTickProjectDescription">Project ID for new tasks. Load projects after entering a token, or enter an ID manually.</div>
+						<label for="cloud-ticktick-project-select" data-i18n="cloudTickTickLabelProject">Default project</label>
+						<div class="setting-item-description" id="cloud-ticktick-project-status">${t('cloudTickTickProjectDescription')}</div>
 					</div>
-					<div class="setting-item-control">
-						<input type="text" id="cloud-ticktick-project-id" value="${config.projectId || ''}" placeholder="Project ID" />
-					</div>
-				</div>
-				<div class="add-btn">
-					<a id="cloud-ticktick-load-projects" href="#">${t('cloudTickTickLoadProjects')}</a>
-				</div>
-				<div class="setting-item" id="cloud-ticktick-project-picker" style="display: none;">
-					<div class="setting-item-info">
-						<label for="cloud-ticktick-project-select" data-i18n="cloudTickTickLabelProjects">Projects</label>
-						<div class="setting-item-description" data-i18n="cloudTickTickProjectsDescription">Choose a project to fill in the project ID.</div>
-					</div>
-					<div class="setting-item-control">
+					<div class="setting-item-control" id="cloud-ticktick-project-control">
 						<select id="cloud-ticktick-project-select" class="dropdown"></select>
+						<button type="button" id="cloud-ticktick-refresh" class="clickable-icon" aria-label="${t('cloudTickTickRefreshProjects')}" title="${t('cloudTickTickRefreshProjects')}">
+							<i data-lucide="refresh-cw"></i>
+						</button>
 					</div>
 				</div>
+				<div class="add-btn" id="cloud-ticktick-manual-toggle-row" hidden>
+					<a id="cloud-ticktick-manual-toggle" href="#">${t('cloudTickTickManualEntry')}</a>
+				</div>
+				<div class="setting-item" id="cloud-ticktick-manual-row" hidden>
+					<div class="setting-item-info">
+						<label for="cloud-ticktick-project-manual" data-i18n="cloudTickTickLabelProjectId">Project ID</label>
+					</div>
+					<div class="setting-item-control">
+						<input type="text" id="cloud-ticktick-project-manual" placeholder="Project ID" />
+					</div>
+				</div>
+				<input type="hidden" id="cloud-ticktick-project-id" value="${config.projectId || ''}" />
 				<div class="setting-item">
 					<div class="setting-item-info">
 						<label for="cloud-ticktick-tags" data-i18n="cloudTickTickLabelTags">Default tags</label>
@@ -430,80 +434,132 @@ function renderTypeFields(type: CloudTargetType, existingConfig?: CloudTarget): 
 	initializeIcons(container);
 
 	if (type === 'ticktick') {
-		initializeTickTickProjectLoader();
+		void initializeTickTickProjectLoader();
 	}
 }
 
-function initializeTickTickProjectLoader(): void {
-	const link = document.getElementById('cloud-ticktick-load-projects') as HTMLAnchorElement;
+/**
+ * Project picker: the dropdown plus a refresh button is the default path.
+ * Manual ID entry only appears when loading fails, or on demand, and a saved
+ * project that is missing from the list is kept so editing never loses it.
+ */
+async function initializeTickTickProjectLoader(): Promise<void> {
 	const tokenInput = document.getElementById('cloud-token') as HTMLInputElement;
 	const regionSelect = document.getElementById('cloud-ticktick-region') as HTMLSelectElement;
-	const projectIdInput = document.getElementById('cloud-ticktick-project-id') as HTMLInputElement;
-	const picker = document.getElementById('cloud-ticktick-project-picker') as HTMLElement;
 	const projectSelect = document.getElementById('cloud-ticktick-project-select') as HTMLSelectElement;
+	const refreshButton = document.getElementById('cloud-ticktick-refresh') as HTMLButtonElement;
+	const status = document.getElementById('cloud-ticktick-project-status') as HTMLElement;
+	const hiddenInput = document.getElementById('cloud-ticktick-project-id') as HTMLInputElement;
+	const manualRow = document.getElementById('cloud-ticktick-manual-row') as HTMLElement;
+	const manualToggleRow = document.getElementById('cloud-ticktick-manual-toggle-row') as HTMLElement;
+	const manualToggle = document.getElementById('cloud-ticktick-manual-toggle') as HTMLAnchorElement;
+	const manualInput = document.getElementById('cloud-ticktick-project-manual') as HTMLInputElement;
 
-	if (!link || !tokenInput || !regionSelect || !projectIdInput || !picker || !projectSelect) return;
+	if (!tokenInput || !regionSelect || !projectSelect || !refreshButton || !status || !hiddenInput
+		|| !manualRow || !manualToggleRow || !manualToggle || !manualInput) {
+		return;
+	}
 
-	link.addEventListener('click', async (event) => {
-		event.preventDefault();
-		if (link.getAttribute('aria-busy') === 'true') return;
+	const description = t('cloudTickTickProjectDescription');
 
+	const setStatus = (text: string) => {
+		status.textContent = text;
+	};
+
+	if (projectSelect.options.length === 0) {
+		const placeholder = document.createElement('option');
+		placeholder.value = '';
+		placeholder.textContent = t('cloudTickTickSelectProject');
+		projectSelect.appendChild(placeholder);
+	}
+
+	const loadProjects = async (): Promise<void> => {
 		let token = tokenInput.value.trim();
 		if (!token && editingTarget) {
 			token = (await getSecret('ticktick', editingTarget.id)) || '';
 		}
 		if (!token) {
-			alert(t('cloudTickTickErrorTokenRequired'));
+			setStatus(t('cloudTickTickProjectTokenHint'));
 			return;
 		}
+		if (refreshButton.getAttribute('aria-busy') === 'true') return;
 
-		const originalText = link.textContent;
-		link.textContent = t('cloudTickTickLoadingProjects');
-		link.setAttribute('aria-busy', 'true');
+		refreshButton.setAttribute('aria-busy', 'true');
+		refreshButton.disabled = true;
+		setStatus(t('cloudTickTickLoadingProjects'));
 
 		try {
 			const client = new TickTickClient({
 				region: regionSelect.value as TickTickRegion,
 				token,
-				projectId: projectIdInput.value.trim(),
+				projectId: hiddenInput.value.trim()
 			});
 			const projects = await client.listProjects();
+			const { options, currentMissing } = buildProjectOptions(projects, hiddenInput.value, {
+				select: t('cloudTickTickSelectProject'),
+				missing: t('cloudTickTickProjectMissing'),
+				closed: t('cloudTickTickClosed')
+			});
 
 			projectSelect.textContent = '';
-			const placeholder = document.createElement('option');
-			placeholder.value = '';
-			placeholder.textContent = t('cloudTickTickSelectProject');
-			projectSelect.appendChild(placeholder);
-
-			for (const project of projects) {
-				const option = document.createElement('option');
-				option.value = project.id;
-				option.textContent = project.closed
-					? `${project.name} (${t('cloudTickTickClosed')})`
-					: project.name;
-				projectSelect.appendChild(option);
+			for (const option of options) {
+				const element = document.createElement('option');
+				element.value = option.value;
+				element.textContent = option.label;
+				element.selected = option.selected;
+				projectSelect.appendChild(element);
 			}
 
-			projectSelect.value = projectIdInput.value.trim();
-			picker.style.display = '';
+			// Loading worked, so the escape hatch is no longer needed.
+			manualToggleRow.hidden = true;
+			manualRow.hidden = true;
 
 			if (projects.length === 0) {
-				alert(t('cloudTickTickNoProjects'));
+				setStatus(t('cloudTickTickNoProjects'));
+			} else if (currentMissing) {
+				setStatus(t('cloudTickTickProjectMissingHint'));
+			} else {
+				setStatus(description);
 			}
 		} catch (error) {
 			const detail = error instanceof Error ? error.message : '';
-			alert(`${t('cloudTickTickLoadProjectsFailed')}${detail ? `\n\n${t(detail)}` : ''}`);
+			setStatus(`${t('cloudTickTickLoadProjectsFailed')}${detail ? ` ${t(detail)}` : ''}`);
+			// Keep the dropdown and the saved value; offer the manual ID instead.
+			manualToggleRow.hidden = false;
+			manualInput.value = hiddenInput.value;
 		} finally {
-			link.textContent = originalText;
-			link.removeAttribute('aria-busy');
+			refreshButton.removeAttribute('aria-busy');
+			refreshButton.disabled = false;
 		}
+	};
+
+	refreshButton.addEventListener('click', () => {
+		void loadProjects();
 	});
 
 	projectSelect.addEventListener('change', () => {
-		if (projectSelect.value) {
-			projectIdInput.value = projectSelect.value;
+		hiddenInput.value = projectSelect.value;
+		manualInput.value = projectSelect.value;
+	});
+
+	manualInput.addEventListener('input', () => {
+		hiddenInput.value = manualInput.value.trim();
+	});
+
+	manualToggle.addEventListener('click', (event) => {
+		event.preventDefault();
+		manualRow.hidden = !manualRow.hidden;
+		if (!manualRow.hidden) {
+			manualInput.value = hiddenInput.value;
+			manualInput.focus();
 		}
 	});
+
+	if (editingTarget) {
+		await loadProjects();
+	} else {
+		setStatus(t('cloudTickTickProjectTokenHint'));
+	}
 }
 
 function collectFormData(): { config: CloudTarget | null; secret: string; error: string | null } {

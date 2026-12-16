@@ -104,7 +104,7 @@ describe('executeRemoteUpload dispatch', () => {
 
 		expect(result.success).toBe(true);
 		expect(fetchMock).toHaveBeenCalledTimes(2);
-		expect(fetchMock.mock.calls[0][0]).toContain('/project?offset=0&limit=200');
+		expect(fetchMock.mock.calls[0][0]).toContain('/project');
 		expect(fetchMock.mock.calls[1][0]).toBe('https://api.ticktick.com/open/v1/task');
 		expect(fetchMock.mock.calls[1][1].method).toBe('POST');
 		expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({

@@ -104,4 +104,29 @@ export const cloudStyles = `
 .mod-rtl .cloud-target-icon {
 	mask-position: 100% 50%;
 }
+
+/* TickTick project picker: dropdown + refresh by default, manual ID on demand. */
+#cloud-ticktick-project-control {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+#cloud-ticktick-project-control select {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+#cloud-ticktick-refresh {
+	flex: 0 0 auto;
+}
+
+#cloud-ticktick-refresh[aria-busy="true"] {
+	opacity: 0.5;
+}
+
+#cloud-ticktick-manual-row[hidden],
+#cloud-ticktick-manual-toggle-row[hidden] {
+	display: none;
+}
 `;
