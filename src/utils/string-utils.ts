@@ -19,7 +19,8 @@ export function escapeDoubleQuotes(str: string): string {
 }
 
 export function sanitizeFileName(fileName: string): string {
-	const platform = (navigator as any).userAgentData?.platform || navigator.platform || '';
+	const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+	const platform = (nav as any)?.userAgentData?.platform || nav?.platform || '';
 	const isWindows = /win/i.test(platform);
 	const isMac = /mac/i.test(platform);
 
