@@ -1,3 +1,5 @@
+**English** | [简体中文](README.zh-CN.md)
+
 Obsidian Web Clipper helps you highlight and capture the web in your favorite browser. Anything you save is stored as durable Markdown files that you can read offline, and preserve for the long term.
 
 - **[Download Web Clipper](https://obsidian.md/clipper)**
@@ -16,6 +18,89 @@ Install the extension by downloading it from the official directory for your bro
 ## Use the extension
 
 Documentation is available on the [Obsidian Help site](https://help.obsidian.md/web-clipper), which covers how to use [highlighting](https://help.obsidian.md/web-clipper/highlight), [templates](https://help.obsidian.md/web-clipper/templates), [variables](https://help.obsidian.md/web-clipper/variables), [filters](https://help.obsidian.md/web-clipper/filters), and more.
+
+## What this fork changes
+
+This fork follows upstream [Obsidian Web Clipper](https://github.com/obsidianmd/obsidian-clipper) and keeps the
+upstream version number (currently `1.8.6`, synced at commit `048e5ba`). It is **not affiliated with or endorsed
+by Obsidian**; all trademarks, icons, and marketing assets remain theirs. The only feature module in this fork is
+Cloud — the Chat extension is not included.
+
+### Cloud save targets
+
+Settings → **Cloud** holds any number of targets:
+
+- **WebDAV** — URL, username, password, optional default path
+- **S3-compatible storage** — endpoint, bucket, region, path-style option, access key / secret key
+- **Git repository** — GitHub or Gitee through their APIs (`owner`/`repo`/`branch`, token)
+- **SiYuan** — endpoint, token, notebook, optional default path
+- **Fast Note** — endpoint, username, password, optional note ID
+- **TickTick / Dida365** — API token, region (global or China), project, tags, priority
+
+Git, WebDAV, S3, Fast Note, and SiYuan upload Markdown files; TickTick creates a task per clip instead. Each
+target has a "Test connection" action in its editor. Target settings sync with the browser profile, while
+tokens, passwords, and keys stay in local extension storage.
+
+### Save interaction
+
+- The popup's save menu lists one entry per configured target, in settings order, and is rebuilt every time the
+  menu opens. It stays empty when no target is configured.
+- **Save behavior** in General settings lists each target as its own option (`cloud:<targetId>`), so the main
+  clip button saves straight to that target and reads `Save to <name>`.
+- The old blanket "Save to cloud" entry and the per-type "active target" selection are gone: a save always names
+  its target. A stored `saveToCloud` value is migrated to "Add to Obsidian" when settings load, and a stored
+  target that no longer exists falls back to "Add to Obsidian" as well.
+
+### Fixes in this fork
+
+- WebDAV creates missing collections (`MKCOL`) and retries the upload, so a first save into the default
+  `Clippings` path works without preparing folders by hand.
+- Cloud requests use `credentials: 'omit'`; a 401 now resolves into an error message instead of leaving the
+  popup hanging.
+- S3 requests sign the percent-encoded canonical path, so titles containing spaces pass the SigV4 signature
+  check.
+- Auth, path, network, and TickTick failures are reported as readable messages instead of raw status text or
+  `Failed to fetch`.
+- TickTick project selection is a dropdown with a refresh button; manual ID entry appears when loading fails or
+  on demand, and a saved project missing from the list is kept and flagged.
+- Saving to the same target again while a save is in flight is ignored, so a double click cannot upload a note
+  twice.
+- Leaving the token or password field blank keeps the stored secret instead of clearing it.
+
+### Install this fork
+
+These are unsigned development builds.
+
+**Chromium browsers** (Chrome, Brave, Edge, Arc)
+
+1. Run `npm run build`.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the `dist` directory.
+
+**Firefox**
+
+1. Run `npm run build`.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on** and select `dist_firefox/manifest.json`. Temporary add-ons disappear when
+   Firefox restarts; permanent installs need Nightly or Developer Edition with
+   `xpinstall.signatures.required` set to `false`.
+
+**Safari** (Xcode required)
+
+1. Run `npm run build:safari`.
+2. Open `xcode/Obsidian Web Clipper/Obsidian Web Clipper.xcodeproj` in Xcode.
+3. Run the macOS or iOS app target — Xcode wraps and signs the extension. The `dist_safari` output on its own is
+   not a loadable Safari extension.
+
+`npm run build` also writes `builds/obsidian-web-clipper-<version>-<browser>.zip` for the three platforms.
+
+### Keeping up with upstream
+
+```sh
+git remote add upstream https://github.com/obsidianmd/obsidian-clipper.git
+git fetch upstream
+git merge upstream/main
+```
 
 ## Contribute
 
